@@ -1,0 +1,1669 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadoras hidrosanitarias</title>
+<meta name="description" content="Calculadoras de redes internas (NTC 1500:2023) y alcantarillado (Resolución 0330 de 2017), con las fórmulas y tablas que usa cada una.">
+<!-- Favicon: sección de tubo parcialmente lleno con lámina ocre (agua residual) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312202a'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%2362c4e3' stroke-width='3.5'/%3E%3Cpath d='M7.3 18.3 A9 9 0 0 0 24.7 18.3 Z' fill='%23d9a548'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;650;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+/* ============ Tokens ============
+   Misma convención de colores de planos hidrosanitarios que la app de estudio:
+   cada red tiene su color y significa lo mismo en todas las calculadoras. */
+:root{
+  --bg:#0e171c;
+  --surf:#152129;
+  --surf2:#1b2a33;
+  --line:#293a43;
+  --ink:#e9e5db;
+  --muted:#9eaaad;
+  --fria:#62c4e3;      /* suministro */
+  --sanit:#d9a548;     /* aguas residuales */
+  --lluvia:#7cc79c;    /* aguas lluvias */
+  --fuego:#ef6b5a;     /* incendio y alertas */
+  --over:#b593f0;      /* exceso de presión */
+  --okc:#b3cf6e;       /* "cumple", distinto del verde de lluvias */
+  --suelo:#15130f;
+  --ui:"Schibsted Grotesk", system-ui, sans-serif;
+  --text:"Newsreader", Georgia, serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{animation:none!important; transition:none!important} }
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--text); font-size:1.08rem; line-height:1.66; overflow-x:hidden}
+a{color:var(--fria)}
+:focus-visible{outline:2px solid var(--fria); outline-offset:3px; border-radius:4px}
+h1,h2,h3,h4{font-family:var(--ui); line-height:1.12; margin:0; letter-spacing:-.012em}
+h2{font-size:clamp(1.7rem,3.6vw,2.35rem); font-weight:800}
+h4{font-size:1.06rem; font-weight:650; margin:1.1rem 0 .35rem}
+p{margin:.5rem 0 .9rem; max-width:68ch}
+ul,ol{max-width:66ch; padding-left:1.2rem}
+li{margin:.2rem 0}
+strong{font-weight:600}
+.num{font-family:var(--ui); font-variant-numeric:tabular-nums; font-weight:650}
+.katex{font-size:1.05em}
+.katex-display{overflow-x:auto; overflow-y:hidden; padding:.25rem 0; margin:.5rem 0}
+
+/* ============ Fondo: curvas de elementos hidráulicos del tubo circular ============
+   Se calculan en JS con las mismas fórmulas de la calculadora del tramo. */
+.bgcurves{position:fixed; right:-6vw; top:0; height:100vh; width:auto; aspect-ratio:1/1; pointer-events:none; z-index:0; opacity:.2; transition:opacity .8s}
+body.lejos .bgcurves{opacity:.06}
+.bgcurves .draw{stroke-dasharray:1; stroke-dashoffset:1; animation:draw 2.8s ease-out .2s forwards}
+.bgcurves .draw.d2{animation-delay:1.1s}
+@keyframes draw{to{stroke-dashoffset:0}}
+main, .rail, .topbar{position:relative; z-index:1}
+
+/* ============ Navegación ============ */
+.rail{position:fixed; top:0; left:0; bottom:0; width:268px; padding:26px 20px 24px 24px; border-right:1px solid var(--line); background:rgba(14,23,28,.94); overflow-y:auto; display:none; scrollbar-width:thin; scrollbar-color:var(--line) transparent}
+.rail .brand{font-family:var(--ui); font-weight:800; font-size:1.14rem; line-height:1.2; margin-bottom:16px; display:block; color:var(--ink); text-decoration:none}
+.navgroup{font-family:var(--ui); font-weight:650; font-size:1rem; color:var(--ink); margin:14px 0 4px}
+.nav{list-style:none; margin:0; padding:0}
+.nav li{margin:0}
+.nav a{display:flex; align-items:center; gap:10px; padding:6px 0; min-height:40px; color:var(--muted); text-decoration:none; font-family:var(--ui); font-size:.97rem; line-height:1.25}
+.nav a::before{content:""; flex:none; width:10px; height:10px; border-radius:50%; border:2px solid var(--c, var(--line))}
+.nav a:hover, .nav a.on{color:var(--ink)}
+.nav a.on::before{background:var(--c)}
+.ground{height:12px; margin:14px -20px 2px -24px; background:repeating-linear-gradient(135deg,#4a3f2e 0 2px,transparent 2px 8px); border-top:2px solid #6b5a3d}
+.subsuelo-nav{background:var(--suelo); margin:0 -20px 0 -24px; padding:2px 20px 10px 24px}
+.subsuelo-nav .navgroup{color:#c9a978}
+
+.topbar{position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px; background:rgba(14,23,28,.96); border-bottom:1px solid var(--line); backdrop-filter:blur(6px)}
+.topbar b{font-family:var(--ui); font-weight:650; font-size:1rem}
+.btn{font-family:var(--ui); font-weight:650; font-size:.98rem; min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surf2); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.sheet{position:fixed; inset:0; z-index:20; background:rgba(4,8,10,.72); display:none}
+.sheet.open{display:block}
+.sheet .panel{position:absolute; left:0; right:0; bottom:0; max-height:86vh; overflow:auto; background:var(--bg); border-top:1px solid var(--line); border-radius:20px 20px 0 0; padding:16px 20px 28px}
+.sheet .panel .close{float:right}
+.sheet .subsuelo-nav{margin:0 -20px; padding:2px 20px 10px}
+.sheet .ground{margin:14px -20px 2px}
+
+/* ============ Layout ============ */
+main{padding:0 16px 80px}
+.hero{padding:34px 0 10px; max-width:860px}
+.hero h1{font-size:clamp(2.2rem,6.4vw,4rem); font-weight:800; letter-spacing:-.03em; line-height:1.02; max-width:13ch}
+.hero .lede{font-size:1.14rem; max-width:56ch; margin-top:14px}
+.indice{display:grid; gap:18px; margin:22px 0 6px}
+.indice h3{font-family:var(--ui); font-size:1rem; font-weight:650; color:var(--muted); margin:0 0 6px}
+.indice ul{list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:8px}
+.indice a{display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border-radius:999px; border:1.5px solid var(--line); background:rgba(21,33,41,.85); color:var(--ink); text-decoration:none; font-family:var(--ui); font-size:.95rem}
+.indice a::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--c)}
+
+.calc{padding:52px 0 18px; scroll-margin-top:60px; max-width:1240px}
+.calc > h2{margin-bottom:.35rem}
+.calc > .que{color:var(--ink); margin:0 0 1rem}
+.cols{display:grid; gap:18px}
+.cols > *{min-width:0}
+.subsuelo{background:rgba(21,19,15,.86); margin:0 -16px; padding:0 16px 10px; position:relative}
+.subsuelo::before{content:""; display:block; height:14px; margin:0 -16px; background:repeating-linear-gradient(135deg,#4a3f2e 0 2px,transparent 2px 9px); border-top:3px solid #6b5a3d}
+
+@media (min-width:1080px){
+  .rail{display:block}
+  .topbar{display:none}
+  .indice{display:none}
+  main{margin-left:268px; padding:0 clamp(28px,4vw,60px) 100px}
+  .subsuelo{margin:0 calc(-1 * clamp(28px,4vw,60px)); padding:0 clamp(28px,4vw,60px) 10px}
+  .subsuelo::before{margin:0 calc(-1 * clamp(28px,4vw,60px))}
+  .cols{grid-template-columns:minmax(380px,500px) minmax(0,1fr); gap:44px; align-items:start}
+  .cols > .izq{position:sticky; top:20px}
+  .cols > .izq.alto{position:static}
+  .calc{scroll-margin-top:12px}
+}
+
+/* ============ Calculadoras ============ */
+.lamina{background:var(--surf); border:1px solid var(--line); border-top:3px solid var(--red, var(--line)); border-radius:16px; padding:16px 16px 18px; margin:0 0 16px}
+.lamina > h4:first-child{margin-top:0}
+.hint{color:var(--muted); font-size:.94rem; margin:.15rem 0 .7rem}
+.ctl{display:grid; gap:4px; margin:10px 0}
+.ctl label{font-family:var(--ui); font-size:.95rem; color:var(--ink); display:flex; justify-content:space-between; gap:10px}
+.ctl label output{color:var(--red, var(--fria)); font-variant-numeric:tabular-nums; font-weight:650}
+input[type=range]{width:100%; accent-color:var(--red, var(--fria)); min-height:32px}
+select, input[type=number]{font:inherit; font-family:var(--ui); font-size:1rem; background:var(--bg); color:var(--ink); border:1.5px solid var(--line); border-radius:10px; min-height:44px; padding:0 10px; width:100%}
+.seg{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0}
+.seg button{font-family:var(--ui); font-size:.94rem; min-height:44px; padding:0 14px; border-radius:999px; border:1.5px solid var(--line); background:transparent; color:var(--muted); cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surf2); color:var(--ink); border-color:var(--red, var(--fria))}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:0 10px}
+.readout{margin:12px 0; border-top:1px solid var(--line)}
+.readout div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:7px 2px; border-bottom:1px solid var(--line)}
+.readout span{font-family:var(--ui); font-size:.97rem}
+.readout b{font-family:var(--ui); font-size:1.16rem; font-variant-numeric:tabular-nums; font-weight:650; color:var(--red, var(--fria)); text-align:right}
+.verdict{padding:8px 0 0; font-size:.98rem}
+.ok{color:var(--okc)} .bad{color:var(--fuego)} .warn{color:var(--sanit)}
+.chk{list-style:none; padding:0; margin:10px 0}
+.chk li{display:flex; gap:10px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); font-size:.97rem}
+.chk li i{font-style:normal; font-family:var(--ui); font-weight:800; width:1.2em; flex:none}
+.cardbar{display:flex; flex-wrap:wrap; gap:8px}
+.legend{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.88rem; font-family:var(--ui); color:var(--muted); margin:8px 0}
+.legend span::before{content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; background:var(--c)}
+.diag{width:100%; height:auto; display:block}
+svg text{font-family:var(--ui)}
+
+/* Contadores de aparatos */
+.fixtures{display:grid; gap:2px; margin:8px 0}
+.fx{display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:3px 0; border-bottom:1px solid var(--line)}
+.fx .nm{font-size:.97rem; line-height:1.3}
+.fx .nm small{display:block; color:var(--muted); font-family:var(--ui); font-size:.82rem}
+.step{display:flex; align-items:center; gap:4px}
+.step button{width:44px; height:44px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font-size:1.3rem; font-family:var(--ui); cursor:pointer}
+.step output{min-width:2.2ch; text-align:center; font-family:var(--ui); font-variant-numeric:tabular-nums; font-weight:650}
+
+/* ============ Columna de referencia: fórmulas y tablas ============
+   Sin tarjeta: un filete del color de la red y texto corrido, para que no compita con la calculadora. */
+.refcol{border-left:3px solid var(--red, var(--line)); padding-left:16px}
+details.ref{margin:0 0 6px}
+details.ref > summary{font-family:var(--ui); font-weight:650; font-size:1.12rem; cursor:pointer; min-height:44px; display:flex; align-items:center; gap:10px; list-style:none}
+details.ref > summary::-webkit-details-marker{display:none}
+details.ref > summary::after{content:""; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); margin-top:-4px; transition:transform .2s}
+details.ref[open] > summary::after{transform:rotate(-135deg); margin-top:4px}
+.fuente{color:var(--muted); font-size:.9rem}
+.tw{overflow-x:auto; margin:10px 0 16px; border:1px solid var(--line); border-radius:12px; background:rgba(14,23,28,.7)}
+.tw.largo{max-height:420px; overflow-y:auto}
+table{border-collapse:collapse; width:100%; font-size:.94rem}
+th,td{padding:7px 10px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-family:var(--ui); font-weight:650; background:var(--surf2); position:sticky; top:0}
+td.n, th.n{text-align:right; font-variant-numeric:tabular-nums; font-family:var(--ui)}
+tr:last-child td{border-bottom:0}
+td.fix{color:var(--sanit)}
+.ojo{border-left:4px solid var(--fuego); background:rgba(239,107,90,.07); padding:8px 14px; border-radius:0 12px 12px 0; margin:14px 0; max-width:70ch}
+.ojo p{margin:.25rem 0}
+
+footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
+</style>
+</head>
+<body>
+
+<svg class="bgcurves" id="bg" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
+
+<header class="topbar">
+  <b>Calculadoras hidrosanitarias</b>
+  <button class="btn" id="openNav" aria-controls="sheet" aria-expanded="false">Calculadoras</button>
+</header>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Calculadoras">
+  <div class="panel">
+    <button class="btn close" id="closeNav">Cerrar</button>
+    <div id="navMobile"></div>
+  </div>
+</div>
+
+<aside class="rail" aria-label="Calculadoras">
+  <a class="brand" href="#inicio">Calculadoras hidrosanitarias</a>
+  <div id="navDesk"></div>
+</aside>
+
+<!-- Lista única de calculadoras: se clona en el menú lateral, la hoja móvil y el índice del inicio -->
+<template id="navTpl">
+  <div class="navgroup">Dentro del edificio</div>
+  <ul class="nav">
+    <li><a href="#presion">Presión por piso</a></li>
+    <li><a href="#hunter">Demanda por Hunter</a></li>
+    <li><a href="#diametro">Diámetro por velocidad</a></li>
+    <li><a href="#uad">Unidades de desagüe</a></li>
+    <li><a href="#cubierta">Bajante de lluvias</a></li>
+    <li><a href="#rociadores">Reserva para rociadores</a></li>
+  </ul>
+  <div class="ground" aria-hidden="true"></div>
+  <div class="subsuelo-nav">
+    <div class="navgroup">Bajo la calle</div>
+    <ul class="nav">
+      <li><a href="#sanitario">Caudal sanitario</a></li>
+      <li><a href="#confluencia">Picos en una confluencia</a></li>
+      <li><a href="#racional">Método racional</a></li>
+      <li><a href="#tubo">Tubo parcialmente lleno</a></li>
+      <li><a href="#pozo">Pérdida en un pozo</a></li>
+      <li><a href="#empate">Tramo y empate en pozo</a></li>
+      <li><a href="#ventana">Sumidero de ventana</a></li>
+    </ul>
+  </div>
+</template>
+
+<main>
+
+<section id="inicio" class="hero">
+  <h1>Calculadoras hidrosanitarias</h1>
+  <p class="lede">Trece calculadoras de redes internas (NTC 1500:2023) y alcantarillado (Resolución 0330 de 2017). Al lado de cada una están las fórmulas que resuelve y las tablas de la norma que consulta por dentro, para que puedas repetir el cálculo a mano.</p>
+  <div class="indice" id="indice"></div>
+</section>
+
+<!-- =================== EDIFICIO =================== -->
+
+<section id="presion" class="calc">
+  <h2>Presión estática por piso</h2>
+  <p class="que">Presión disponible en cada piso según el sistema de suministro, comparada con los límites de la NTC 1500.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="simPresion">
+        <p class="hint">Entrepiso de 3 m y punto de consumo a 1 m sobre la placa. Sin pérdidas por fricción: en la realidad todo queda un poco peor.</p>
+        <div class="seg" role="group" aria-label="Sistema de suministro">
+          <button aria-pressed="false" data-sis="directo">Directo</button>
+          <button aria-pressed="true" data-sis="tanque">Tanque alto</button>
+          <button aria-pressed="false" data-sis="hidro">Hidroneumático</button>
+        </div>
+        <div class="ctl"><label for="pPisos">Pisos <output id="oPisos"></output></label><input type="range" id="pPisos" min="1" max="30" value="8"></div>
+        <div class="ctl" data-for="directo"><label for="pRed">Presión de la red en la calle <output id="oRed"></output></label><input type="range" id="pRed" min="10" max="60" value="25"></div>
+        <div class="ctl" data-for="tanque"><label for="pTk">Lámina del tanque sobre la cubierta <output id="oTk"></output></label><input type="range" id="pTk" min="0" max="15" step="0.5" value="3"></div>
+        <div data-for="hidro">
+          <div class="ctl"><label for="pMin">Presión de arranque P<sub>min</sub> <output id="oMin"></output></label><input type="range" id="pMin" min="10" max="140" value="50"></div>
+          <div class="ctl"><label for="pMax">Presión de parada P<sub>max</sub> <output id="oMax"></output></label><input type="range" id="pMax" min="20" max="160" value="70"></div>
+        </div>
+        <svg class="diag" id="edif" viewBox="0 0 400 330" role="img" aria-label="Presión en cada piso"></svg>
+        <div class="legend">
+          <span style="--c:var(--fuego)">menos de 5.6 m.c.a.</span>
+          <span style="--c:var(--sanit)">5.6 a 10.5: sin fluxómetro</span>
+          <span style="--c:var(--okc)">10.5 a 56: sirve todo</span>
+          <span style="--c:var(--over)">más de 56: reductora</span>
+        </div>
+        <div class="verdict" id="vPres"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        <p>Presión en el punto de consumo del piso \(i\), con \(H = 3\) m de entrepiso y el aparato a 1 m de la placa:</p>
+        \[z_i = (i-1)\,H + 1, \qquad p_i = H_{disp} - z_i \ \ (\text{m.c.a.})\]
+        <p>La carga disponible \(H_{disp}\) depende del sistema:</p>
+        <ul>
+          <li>Directo: presión de la red en la calle.</li>
+          <li>Tanque alto: altura del edificio \(N H\) más la lámina del tanque.</li>
+          <li>Hidroneumático: entre \(0.704\,P_{min}\) y \(0.704\,P_{max}\), con las presiones en psi.</li>
+        </ul>
+        \[\Delta P = \gamma\,\Delta z \;\Rightarrow\; 9.8\ \text{kPa por metro} \approx 1\ \text{m.c.a. por metro}\]
+        \[1\ \text{psi} = 0.704\ \text{m.c.a.}, \quad 1\ \text{m.c.a.} = 9.81\ \text{kPa}, \quad 100\ \text{kPa} \approx 10.2\ \text{m.c.a.} \approx 14.5\ \text{psi}\]
+      </details>
+      <details class="ref"><summary>Tablas</summary>
+        <h4>Límites de presión</h4>
+        <div class="tw"><table>
+          <tr><th>Condición</th><th class="n">psi</th><th class="n">m.c.a.</th></tr>
+          <tr><td>Mínima con fluxómetro</td><td class="n">15</td><td class="n">10.5</td></tr>
+          <tr><td>Mínima sin fluxómetro</td><td class="n">8</td><td class="n">5.6</td></tr>
+          <tr><td>Máxima en la red (válvula reductora si se supera)</td><td class="n">80</td><td class="n">56</td></tr>
+        </table></div>
+        <p class="fuente">NTC 1500:2023, 7.4.8. La reductora es conforme a ASSE 1003 o CSA B356, con filtro.</p>
+        <h4>Caudal y presión de flujo por aparato (extracto)</h4>
+        <div class="tw"><table>
+          <tr><th>Aparato</th><th class="n">L/min (gpm)</th><th class="n">kPa (psi)</th></tr>
+          <tr><td>Lavamanos privado</td><td class="n">3 (0.8)</td><td class="n">55 (8)</td></tr>
+          <tr><td>Ducha</td><td class="n">9.5 (2.5)</td><td class="n">55 (8)</td></tr>
+          <tr><td>Lavadero</td><td class="n">15 (4)</td><td class="n">55 (8)</td></tr>
+          <tr><td>Inodoro de tanque, una pieza</td><td class="n">23 (6)</td><td class="n">138 (20)</td></tr>
+          <tr><td>Orinal de válvula</td><td class="n">45 (12)</td><td class="n">172 (25)</td></tr>
+          <tr><td>Inodoro sifónico con fluxómetro</td><td class="n">95 (25)</td><td class="n">241 (35)</td></tr>
+          <tr><td>Inodoro de arrastre con fluxómetro</td><td class="n">95 (25)</td><td class="n">310 (45)</td></tr>
+        </table></div>
+        <p class="fuente">NTC 1500:2023, Tabla 7.4.3.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="hunter" class="calc">
+  <h2>Demanda por Hunter</h2>
+  <p class="que">Suma las unidades de aparato y lee el caudal probable en la curva de tanques o de fluxómetros.</p>
+  <div class="cols">
+    <div class="izq alto">
+      <div class="lamina" id="calcHunter">
+        <p class="hint">Si hay al menos un aparato con fluxómetro, manda la curva de fluxómetros. Arranca con un apartamento tipo.</p>
+        <div class="seg" role="group" aria-label="Columna de la tabla">
+          <button aria-pressed="false" data-col="0">Fría</button>
+          <button aria-pressed="false" data-col="1">Caliente</button>
+          <button aria-pressed="true" data-col="2">Total</button>
+        </div>
+        <div class="fixtures" id="fxHunter"></div>
+        <div class="readout">
+          <div><span>Carga</span><b id="hU">0</b></div>
+          <div><span>Demanda</span><b id="hQ">0</b></div>
+          <div><span>Curva</span><b id="hC">Tanque</b></div>
+        </div>
+        <svg class="diag" id="hChart" viewBox="0 0 420 250" role="img" aria-label="Curva de demanda de Hunter con el punto calculado"></svg>
+        <div class="verdict" id="hV"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[U = \sum_k n_k\, u_k \qquad Q = f_{curva}(U)\]
+        <p>\(u_k\) son las unidades de la Tabla B.1.3.3(2) en la columna escogida (fría, caliente o total) y \(f_{curva}\) es la Tabla B.1.3.3(3), con interpolación lineal entre filas. La curva de fluxómetros empieza en 5 unidades.</p>
+        \[1\ \text{gpm} = 0.0631\ \text{L/s}\]
+        <p>Si la red lleva fría y caliente, se usa la columna Total afectada por el porcentaje de mezcla (70 % a 75 %).</p>
+      </details>
+      <details class="ref"><summary>Tabla B.1.3.3(2): unidades por aparato</summary>
+        <div class="tw"><table>
+          <tr><th>Aparato</th><th>Uso</th><th>Control</th><th class="n">Fría</th><th class="n">Caliente</th><th class="n">Total</th></tr>
+          <tr><td>Lavamanos</td><td>Privado</td><td>Grifería</td><td class="n">0.5</td><td class="n">0.5</td><td class="n">0.7</td></tr>
+          <tr><td>Lavamanos</td><td>Público</td><td>Grifería</td><td class="n">1.5</td><td class="n">1.5</td><td class="n">2.0</td></tr>
+          <tr><td>Ducha</td><td>Privado</td><td>Mezcladora</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">1.4</td></tr>
+          <tr><td>Ducha</td><td>Público</td><td>Mezcladora</td><td class="n">3.0</td><td class="n">3.0</td><td class="n">4.0</td></tr>
+          <tr><td>Inodoro</td><td>Privado</td><td>Tanque</td><td class="n">2.2</td><td class="n">-</td><td class="n">2.2</td></tr>
+          <tr><td>Inodoro</td><td>Privado</td><td>Fluxómetro</td><td class="n">4.0</td><td class="n">-</td><td class="n">4.0</td></tr>
+          <tr><td>Inodoro</td><td>Público</td><td>Tanque</td><td class="n">5.0</td><td class="n">-</td><td class="n">5.0</td></tr>
+          <tr><td>Inodoro</td><td>Público</td><td>Fluxómetro</td><td class="n">6.0</td><td class="n">-</td><td class="n">6.0</td></tr>
+          <tr><td>Grupo de baño</td><td>Privado</td><td>Tanque</td><td class="n">3.7</td><td class="n">1.5</td><td class="n">4.3</td></tr>
+          <tr><td>Poceta de cocina</td><td>Privado</td><td>Grifería</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">1.4</td></tr>
+          <tr><td>Lavadero (1 a 3)</td><td>Privado</td><td>Grifería</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">1.4</td></tr>
+          <tr><td>Lavadora 8 lb</td><td>Privado</td><td>Automático</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">1.4</td></tr>
+          <tr><td>Orinal 1.1 a 2.0 Lpf</td><td>Público</td><td>Válvula</td><td class="n">2.0</td><td class="n">-</td><td class="n">2.0</td></tr>
+        </table></div>
+        <p class="fuente">Extracto, NTC 1500:2023. No aplica donde la simultaneidad es total (duchas de batallones o cárceles): ahí se suman caudales.</p>
+      </details>
+      <details class="ref"><summary>Tabla B.1.3.3(3): curva de demanda completa</summary>
+        <p class="hint">Carga en unidades (wsfu). Las celdas vacías de fluxómetro corresponden a cargas por debajo de donde empieza esa curva.</p>
+        <div class="tw largo"><table>
+          <thead><tr><th class="n">gpm</th><th class="n">L/s</th><th class="n">Carga tanque</th><th class="n">Carga fluxómetro</th></tr></thead>
+          <tbody id="hTabla"></tbody>
+        </table></div>
+        <div class="ojo">
+          <p><strong>Fila de 500 gpm:</strong> la fuente original trae 3320 unidades, pero con ese valor la curva deja de ser cóncava (entre 450 y 500 gpm la carga subiría 3.4 unidades por gpm y entre 500 y 550 subiría 15). Aquí se usa 3620, que mantiene la pendiente de las filas vecinas (unas 9.4 por gpm). Confírmalo en tu copia de la norma.</p>
+          <p><strong>En las diapositivas</strong> la columna L/min del bloque central está copiada del bloque de la derecha, y la nota de conversión dice "1 L/min = 0.06308 L/s" cuando lo correcto es 1 gpm = 0.0631 L/s. Usa la columna gpm.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="diametro" class="calc">
+  <h2>Diámetro por velocidad</h2>
+  <p class="que">Diámetro interno mínimo para que un caudal no supere la velocidad máxima del material.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcDiam">
+        <div class="ctl"><label for="dQ">Caudal <output id="odQ"></output></label><input type="range" id="dQ" min="0.1" max="10" step="0.05" value="1.5"></div>
+        <div class="seg" role="group" aria-label="Material y temperatura">
+          <button aria-pressed="true" data-v="2.4">Plástico o cobre fría (2.4)</button>
+          <button aria-pressed="false" data-v="1.5">Cobre caliente (1.5)</button>
+          <button aria-pressed="false" data-v="4.5">Galvanizado (4.5)</button>
+        </div>
+        <div class="readout">
+          <div><span>D interno mínimo</span><b id="dD">0</b></div>
+          <div><span>Nominal sugerido</span><b id="dN">0</b></div>
+        </div>
+        <div class="verdict" id="dV"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[Q = v\,\frac{\pi D^2}{4} \;\Rightarrow\; D_{min} = \sqrt{\frac{4Q}{\pi\, v_{max}}}\]
+        <p>Después se verifica la presión en el aparato más desfavorable: presión disponible menos diferencia de altura (\(9.8\) kPa/m) menos pérdidas por fricción y accesorios, contra la presión de flujo de la Tabla 7.4.3.</p>
+      </details>
+      <details class="ref"><summary>Tablas</summary>
+        <h4>Velocidades máximas recomendadas</h4>
+        <div class="tw"><table>
+          <tr><th>Material</th><th class="n">Agua fría</th><th class="n">Agua caliente</th></tr>
+          <tr><td>Cobre</td><td class="n">2.4 m/s</td><td class="n">1.5 m/s</td></tr>
+          <tr><td>Plástico</td><td class="n">2.4 m/s</td><td class="n">2.4 m/s</td></tr>
+          <tr><td>Hierro galvanizado</td><td class="n">4.5 m/s</td><td class="n">4.5 m/s</td></tr>
+        </table></div>
+        <h4>Diámetros internos aproximados que usa la calculadora</h4>
+        <div class="tw"><table>
+          <tr><th>Nominal</th><th class="n">D interno (mm)</th></tr>
+          <tr><td>½"</td><td class="n">15.5</td></tr><tr><td>¾"</td><td class="n">20.5</td></tr><tr><td>1"</td><td class="n">26.2</td></tr>
+          <tr><td>1¼"</td><td class="n">33.2</td></tr><tr><td>1½"</td><td class="n">38.1</td></tr><tr><td>2"</td><td class="n">47.6</td></tr>
+          <tr><td>2½"</td><td class="n">57.4</td></tr><tr><td>3"</td><td class="n">69.8</td></tr><tr><td>4"</td><td class="n">89.8</td></tr>
+        </table></div>
+        <p class="fuente">Valores aproximados de tubería de presión; el real depende del fabricante y la RDE.</p>
+        <h4>Diámetros mínimos de alimentación</h4>
+        <p>Red de suministro: ½" (NTC 1500:2023, 7.3.1). Por aparato (Tabla 7.4.5) casi todos ½", salvo orinal de fluxómetro ¾", inodoro de tanque fluxómetro ¾" e inodoro de válvula de fluxómetro 1".</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="uad" class="calc">
+  <h2>Unidades de desagüe</h2>
+  <p class="que">Suma las UAD de los aparatos y escoge el diámetro del ramal, la bajante y el colector de la edificación.</p>
+  <div class="cols">
+    <div class="izq alto">
+      <div class="lamina" id="calcUAD">
+        <div class="fixtures" id="fxUAD"></div>
+        <div class="ctl"><label for="uS">Pendiente del colector de la edificación</label>
+          <select id="uS"><option value="1">1 %</option><option value="2" selected>2 %</option><option value="4">4 %</option></select></div>
+        <div class="readout">
+          <div><span>Total</span><b id="uT">0</b></div>
+          <div><span>Ramal horizontal</span><b id="uR">-</b></div>
+          <div><span>Bajante de hasta 3 intervalos</span><b id="uB">-</b></div>
+          <div><span>Bajante de más de 3 intervalos</span><b id="uB4">-</b></div>
+          <div><span>Colector de la edificación</span><b id="uC">-</b></div>
+        </div>
+        <div class="cardbar"><button class="btn" id="uEj">Cargar ejemplo de clase</button><button class="btn" id="uCl">Borrar</button></div>
+        <div class="verdict" id="uV"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas y reglas</summary>
+        \[U = \sum_k n_k\, \text{UAD}_k \le \text{capacidad del diámetro}\]
+        <p>Se escoge el primer diámetro cuya capacidad en la tabla cubre la carga. Reglas que aplica la calculadora o que debes revisar aparte:</p>
+        <ul>
+          <li>Con inodoro, diámetro mínimo 3" (en la práctica colombiana, 4").</li>
+          <li>Pendiente mínima 2 % para menos de 4" y 1 % para 4" o más; máxima 10 %.</li>
+          <li>Una bajante se puede reducir hacia arriba, pero nunca a menos de la mitad del diámetro de su base.</li>
+        </ul>
+        <p>Ejemplo de clase: 4 inodoros con fluxómetro, 4 orinales, 8 lavamanos y 2 lavatraperos.</p>
+        \[4(4) + 4(4) + 8(1) + 2(2) = 44\ \text{UAD} \;\Rightarrow\; 3"\ \text{admite}\ 20,\ 4"\ \text{admite}\ 160 \;\Rightarrow\; 4"\]
+      </details>
+      <details class="ref"><summary>Tablas</summary>
+        <h4>UAD por aparato</h4>
+        <div class="tw"><table id="uTablaAp"><tr><th>Aparato</th><th class="n">UAD</th></tr></table></div>
+        <p class="fuente">NTC 1500:2023, Tabla 8.9.1 (los aparatos que usa la calculadora).</p>
+        <h4>Ramales y bajantes</h4>
+        <div class="tw"><table>
+          <tr><th class="n">Diámetro</th><th class="n">Ramal horizontal</th><th class="n">Bajante, por intervalo</th><th class="n">Bajante ≤ 3 intervalos</th><th class="n">Bajante &gt; 3 intervalos</th></tr>
+          <tr><td class="n">1½"</td><td class="n">3</td><td class="n">2</td><td class="n">4</td><td class="n">8</td></tr>
+          <tr><td class="n">2"</td><td class="n">6</td><td class="n">6</td><td class="n">10</td><td class="n">24</td></tr>
+          <tr><td class="n">2½"</td><td class="n">12</td><td class="n">9</td><td class="n">20</td><td class="n">42</td></tr>
+          <tr><td class="n">3"</td><td class="n">20</td><td class="n">20</td><td class="n">48</td><td class="n">72</td></tr>
+          <tr><td class="n">4"</td><td class="n">160</td><td class="n">90</td><td class="n">240</td><td class="n">500</td></tr>
+          <tr><td class="n">5"</td><td class="n">360</td><td class="n">200</td><td class="n">540</td><td class="n">1100</td></tr>
+          <tr><td class="n">6"</td><td class="n">620</td><td class="n">350</td><td class="n">960</td><td class="n">1900</td></tr>
+          <tr><td class="n">8"</td><td class="n">1400</td><td class="n">600</td><td class="n">2200</td><td class="n">3600</td></tr>
+          <tr><td class="n">10"</td><td class="n">2500</td><td class="n">1000</td><td class="n">3800</td><td class="n">5600</td></tr>
+          <tr><td class="n">12"</td><td class="n">3900</td><td class="n">1500</td><td class="n">6000</td><td class="n">8400</td></tr>
+        </table></div>
+        <p class="fuente">NTC 1500:2023, Tabla 8.10.1(2). Un intervalo de ramal es la distancia vertical entre las conexiones de dos ramales, del orden de un piso.</p>
+        <h4>Colector de la edificación según pendiente</h4>
+        <div class="tw"><table>
+          <tr><th class="n">Diámetro</th><th class="n">1 %</th><th class="n">2 %</th><th class="n">4 %</th></tr>
+          <tr><td class="n">1½"</td><td class="n">-</td><td class="n">3</td><td class="n">3</td></tr>
+          <tr><td class="n">2"</td><td class="n">-</td><td class="n">21</td><td class="n">26</td></tr>
+          <tr><td class="n">2½"</td><td class="n">-</td><td class="n">24</td><td class="n">31</td></tr>
+          <tr><td class="n">3"</td><td class="n">36</td><td class="n">42</td><td class="n">50</td></tr>
+          <tr><td class="n">4"</td><td class="n">180</td><td class="n">216</td><td class="n">250</td></tr>
+          <tr><td class="n">5"</td><td class="n">390</td><td class="n">480</td><td class="n">575</td></tr>
+          <tr><td class="n">6"</td><td class="n">700</td><td class="n">840</td><td class="n">1000</td></tr>
+          <tr><td class="n">8"</td><td class="n">1600</td><td class="n">1920</td><td class="n">2300</td></tr>
+          <tr><td class="n">10"</td><td class="n">2900</td><td class="n">3500</td><td class="n">4200</td></tr>
+          <tr><td class="n">12"</td><td class="n">4600</td><td class="n">5600</td><td class="n">6700</td></tr>
+        </table></div>
+        <p class="fuente">NTC 1500:2023, Tabla 8.10.1(1).</p>
+        <div class="ojo"><p><strong>Corrección respecto a la app de estudio:</strong> allá el ramal horizontal de 12" admitía 2900 UAD. La tabla de la clase (y el IPC del que se traduce) dice <strong>3900</strong>; aquí ya va corregido.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="cubierta" class="calc">
+  <h2>Bajante de lluvias para una cubierta</h2>
+  <p class="que">Caudal de lluvia sobre la cubierta proyectada y diámetro de la bajante y del colector horizontal.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcLluvia">
+        <div class="ctl"><label for="lA">Área de cubierta proyectada <output id="olA"></output></label><input type="range" id="lA" min="10" max="2000" step="10" value="200"></div>
+        <div class="ctl"><label for="lI">Intensidad (10 min, 10 años) <output id="olI"></output></label><input type="range" id="lI" min="40" max="250" step="5" value="120"></div>
+        <div class="ctl"><label for="lS">Pendiente del colector horizontal</label>
+          <select id="lS"><option value="0">1 % (1/8" por pie)</option><option value="1">2 % (1/4" por pie)</option></select></div>
+        <div class="readout">
+          <div><span>Caudal</span><b id="lQ">0</b></div>
+          <div><span>Bajante</span><b id="lB">-</b></div>
+          <div><span>Colector</span><b id="lC">-</b></div>
+        </div>
+        <div class="verdict" id="lV"></div>
+        <p class="hint" style="margin:.6rem 0 0">La intensidad por defecto es un ejemplo. Para diseñar, lee la curva IDF del IDEAM de tu ciudad.</p>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[Q = 0.000278\; i\; A\]
+        <p>\(Q\) en L/s, \(i\) en mm/h (la norma la llama R) y \(A\) en m² de cubierta proyectada horizontalmente. 1 mm sobre 1 m² es 1 L, y una hora tiene 3600 s: \(1/3600 = 0.000278\). Es el método racional con \(C = 1\).</p>
+        <p>La lluvia de diseño es la de 10 minutos de duración y 10 años de retorno, o la información IDF del IDEAM o de la empresa de servicios (NTC 1500:2023, 12.6.1).</p>
+        <h4>Origen de la capacidad de una bajante (Hunter y Dawson)</h4>
+        \[Q = 27.8\, r^{5/3}\, d^{8/3}\]
+        <p>\(Q\) en gpm, \(d\) en pulgadas, \(r\) la fracción del área ocupada por el anillo de agua: entre ¼ y ⅓, usual \(7/24\). El profe ajustó \(r = 0.3453\) para reproducir la tabla.</p>
+      </details>
+      <details class="ref"><summary>Tabla de capacidad (L/min)</summary>
+        <div class="tw"><table>
+          <tr><th class="n">Diámetro</th><th class="n">Vertical</th><th class="n">Horizontal 1 %</th><th class="n">Horizontal 2 %</th></tr>
+          <tr><td class="n">2"</td><td class="n">128.7</td><td class="n">83.3</td><td class="n">117.3</td></tr>
+          <tr><td class="n">3"</td><td class="n">329.3</td><td class="n">208.2</td><td class="n">299.0</td></tr>
+          <tr><td class="n">4"</td><td class="n">681.3</td><td class="n">435.3</td><td class="n">616.0</td></tr>
+          <tr><td class="n">5"</td><td class="n">1177.1</td><td class="n">624.5</td><td class="n">885.7</td></tr>
+          <tr><td class="n">6"</td><td class="n">2036.3</td><td class="n">1302.0</td><td class="n">1843.3</td></tr>
+          <tr><td class="n">8"</td><td class="n">4227.8</td><td class="n">2702.5</td><td class="n">3822.8</td></tr>
+          <tr><td class="n">10"</td><td class="n">7759.2</td><td class="n">4962.2</td><td class="n">7021.2</td></tr>
+          <tr><td class="n">12"</td><td class="n">12384.5</td><td class="n">7922.0</td><td class="n">11203.6</td></tr>
+          <tr><td class="n">15"</td><td class="n">20980.2</td><td class="n">13421.6</td><td class="n">18985.6</td></tr>
+        </table></div>
+        <p class="fuente">NTC 1500:2023, capacidad de conductores de aguas lluvias. 1 %: 1/8" por pie; 2 %: 1/4" por pie.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="rociadores" class="calc">
+  <h2>Reserva para rociadores</h2>
+  <p class="que">Densidad por el método densidad-área de NFPA 13, caudal de rociadores y mangueras, y volumen de reserva.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcRoc">
+        <p class="hint">Cálculo de reserva simplificado. El diseño real exige cálculo hidráulico desde el rociador más lejano.</p>
+        <div class="ctl"><label for="rR">Riesgo</label>
+          <select id="rR"><option value="0">Leve</option><option value="1" selected>Ordinario 1</option><option value="2">Ordinario 2</option><option value="3">Extra, grupo 1</option><option value="4">Extra, grupo 2</option></select></div>
+        <div class="ctl"><label for="rA">Área de operación <output id="orA"></output></label><input type="range" id="rA" min="139" max="465" step="1" value="139"></div>
+        <svg class="diag" id="rChart" viewBox="0 0 420 230" role="img" aria-label="Curvas densidad área con el punto escogido"></svg>
+        <div class="readout">
+          <div><span>Densidad</span><b id="rD">0</b></div>
+          <div><span>Rociadores</span><b id="rQ">0</b></div>
+          <div><span>Mangueras</span><b id="rM">0</b></div>
+          <div><span>Reserva</span><b id="rV">0</b></div>
+        </div>
+        <div class="verdict" id="rTxt"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[1\ \frac{\text{mm}}{\text{min}} = 1\ \frac{\text{L}}{\text{m}^2\,\text{min}}, \qquad 1\ \frac{\text{gpm}}{\text{pie}^2} = \frac{3.785\ \text{L}}{0.0929\ \text{m}^2\,\text{min}} = 40.75\ \frac{\text{mm}}{\text{min}}\]
+        <p>Cada curva densidad-área es una recta entre sus dos extremos, así que la densidad se interpola linealmente con el área:</p>
+        \[\rho_d = \rho_1 + (\rho_2-\rho_1)\,\frac{A-A_1}{A_2-A_1}\]
+        \[Q_r = \rho_d\,A, \qquad V = (Q_r + Q_m)\,t\]
+        <p>\(Q_m\) es la asignación de mangueras y \(t\) la duración del evento. Número aproximado de rociadores: \(A / 12.1\ \text{m}^2\) (cada uno cubre como máximo 12.1 m², con espaciamiento de 4.6 m).</p>
+      </details>
+      <details class="ref"><summary>Tablas</summary>
+        <h4>Extremos de las curvas densidad-área</h4>
+        <div class="tw"><table>
+          <tr><th>Riesgo</th><th class="n">Área 1 (pie²)</th><th class="n">ρ₁ (gpm/pie²)</th><th class="n">Área 2 (pie²)</th><th class="n">ρ₂ (gpm/pie²)</th></tr>
+          <tr><td>Leve</td><td class="n">1500</td><td class="n">0.10</td><td class="n">3000</td><td class="n">0.07</td></tr>
+          <tr><td>Ordinario 1</td><td class="n">1500</td><td class="n">0.15</td><td class="n">4000</td><td class="n">0.10</td></tr>
+          <tr><td>Ordinario 2</td><td class="n">1500</td><td class="n">0.20</td><td class="n">4000</td><td class="n">0.15</td></tr>
+          <tr><td>Extra 1</td><td class="n">2500</td><td class="n">0.30</td><td class="n">5000</td><td class="n">0.20</td></tr>
+          <tr><td>Extra 2</td><td class="n">2500</td><td class="n">0.40</td><td class="n">5000</td><td class="n">0.30</td></tr>
+        </table></div>
+        <h4>Mangueras y duración</h4>
+        <div class="tw"><table>
+          <tr><th>Riesgo</th><th class="n">Mangueras</th><th class="n">Duración</th></tr>
+          <tr><td>Leve</td><td class="n">100 gpm (6.3 L/s)</td><td class="n">30 min</td></tr>
+          <tr><td>Ordinario</td><td class="n">250 gpm (15.8 L/s)</td><td class="n">60 a 90 min</td></tr>
+          <tr><td>Extra</td><td class="n">500 gpm (31.5 L/s)</td><td class="n">90 a 120 min</td></tr>
+        </table></div>
+        <p class="fuente">NFPA 13 (NTC 2301).</p>
+        <div class="ojo"><p><strong>Diapositiva de mangueras:</strong> dice "500 gpm = 946 L/m" y "250 gpm = 1892.7 L/m". Están intercambiados: 250 gpm son 946 L/min y 500 gpm son 1893 L/min. Los L/s sí están bien.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- =================== ALCANTARILLADO =================== -->
+<div class="subsuelo">
+
+<section id="sanitario" class="calc">
+  <h2>Caudal de diseño sanitario</h2>
+  <p class="que">De la población al caudal de diseño del tramo, paso a paso, con el factor de mayoración que escojas.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcSan">
+        <div class="grid2">
+          <div class="ctl"><label for="sP">Población (hab)</label><input type="number" id="sP" value="12000" min="100" step="100"></div>
+          <div class="ctl"><label for="sA">Área (ha)</label><input type="number" id="sA" value="60" min="0" step="1"></div>
+          <div class="ctl"><label for="sD">Dotación neta</label><select id="sD"><option value="120">120 (&gt;2000 msnm)</option><option value="130" selected>130 (1000 a 2000)</option><option value="140">140 (&lt;1000)</option></select></div>
+          <div class="ctl"><label for="sCR">Factor de retorno</label><input type="number" id="sCR" value="0.85" min="0.5" max="1" step="0.01"></div>
+          <div class="ctl"><label for="sO">Q ind + com + ins (L/s)</label><input type="number" id="sO" value="0" min="0" step="0.5"></div>
+          <div class="ctl"><label for="sI">Infiltración (L/s·ha)</label><input type="number" id="sI" value="0.2" min="0.1" max="0.3" step="0.05"></div>
+        </div>
+        <div class="ctl"><label for="sF">Factor de mayoración</label>
+          <select id="sF"><option value="h">Harmon</option><option value="b">Babbit</option><option value="f">Flores</option><option value="la">Los Ángeles</option><option value="t">Tchobanoglous</option></select></div>
+        <ul class="chk" id="sSteps"></ul>
+        <svg class="diag" id="fChart" viewBox="0 0 420 220" role="img" aria-label="Factor de Harmon contra población"></svg>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[Q_{Dom} = \frac{C_R\, D_{neta}\, P}{86\,400}\]
+        <p>Otras dos formas del art. 134: \(Q_{Dom} = C_R D_{neta,S} P_S / 30\) con suscriptores (m³/mes, ojo que para L/s falta multiplicar por 1000/86 400) y \(Q_{Dom} = C_R D_{neta,p} A\) con área.</p>
+        \[Q_{md} = Q_{Dom} + Q_{ind} + Q_{com} + Q_{ins}\]
+        \[Q_{MH} = F\, Q_{md}, \qquad 1.4 \le F \le 3.8\]
+        \[Q_{DT} = Q_{MH} + Q_{inf} + Q_{ce} \ \ge\ 1.5\ \text{L/s}\]
+        <h4>Factor de mayoración</h4>
+        \[\text{Harmon: } F = 1 + \frac{14}{4+\sqrt{P}} \qquad \text{Babbit: } F = \frac{5}{P^{0.2}} \qquad \text{Flores: } F = \frac{3.5}{P^{0.1}}\]
+        <p>con \(P\) en <strong>miles</strong> de habitantes (Harmon vale entre 1000 y 1 000 000 hab).</p>
+        \[\text{Los Ángeles: } F = \frac{3.53}{Q_{md}^{0.0914}} \qquad \text{Tchobanoglous: } F = \frac{3.70}{Q_{md}^{0.0733}}\]
+        <p>con \(Q_{md}\) en L/s (Los Ángeles entre 2.8 y 28 400 L/s; Tchobanoglous entre 4 y 5000 L/s).</p>
+        <div class="ojo"><p><strong>Error típico:</strong> meter \(P\) en habitantes en Harmon. Con 1000 hab, \(P = 1\) y \(F = 3.8\); con un millón, \(P = 1000\) y \(F \approx 1.39\). Esos son justo los límites del RAS.</p></div>
+      </details>
+      <details class="ref"><summary>Tablas y valores</summary>
+        <h4>Dotación neta máxima (art. 43)</h4>
+        <div class="tw"><table>
+          <tr><th>Altura promedio de la zona</th><th class="n">L/hab·día</th></tr>
+          <tr><td>Más de 2000 m.s.n.m.</td><td class="n">120</td></tr>
+          <tr><td>1000 a 2000 m.s.n.m.</td><td class="n">130</td></tr>
+          <tr><td>Menos de 1000 m.s.n.m.</td><td class="n">140</td></tr>
+        </table></div>
+        <h4>Valores por defecto (art. 134)</h4>
+        <div class="tw"><table>
+          <tr><th>Parámetro</th><th class="n">Valor</th></tr>
+          <tr><td>Factor de retorno \(C_R\)</td><td class="n">0.85 (Colombia 0.70 a 0.85)</td></tr>
+          <tr><td>Conexiones erradas \(Q_{ce}\)</td><td class="n">0.2 L/s·ha</td></tr>
+          <tr><td>Infiltración \(Q_{inf}\)</td><td class="n">0.1 a 0.3 L/s·ha</td></tr>
+          <tr><td>Factor de mayoración \(F\)</td><td class="n">1.4 a 3.8</td></tr>
+          <tr><td>Caudal de diseño mínimo</td><td class="n">1.5 L/s</td></tr>
+        </table></div>
+        <p class="fuente">Resolución 0330 de 2017.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="confluencia" class="calc">
+  <h2>Picos de dos ramas en una confluencia</h2>
+  <p class="que">Compara la suma de los picos de dos ramas con el pico calculado sobre la población acumulada.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="ejConf">
+        <p class="hint">Solo la parte \(F\,Q_{md}\), con \(C_R = 0.85\), dotación neta de 130 L/hab·día y Harmon. Infiltración y conexiones erradas se suman aparte y no cambian la conclusión.</p>
+        <div class="ctl"><label for="cfP1">Población de la rama 1 <output id="ocfP1"></output></label><input type="range" id="cfP1" min="200" max="20000" step="100" value="2000"></div>
+        <div class="ctl"><label for="cfP2">Población de la rama 2 <output id="ocfP2"></output></label><input type="range" id="cfP2" min="200" max="20000" step="100" value="2000"></div>
+        <div class="readout">
+          <div><span>F rama 1</span><b id="cfF1">0</b></div>
+          <div><span>F rama 2</span><b id="cfF2">0</b></div>
+          <div><span>F en la confluencia</span><b id="cfF">0</b></div>
+          <div><span>Suma de los picos</span><b id="cfSum">0</b></div>
+          <div><span>Pico en la confluencia</span><b id="cfJ">0</b></div>
+        </div>
+        <div class="verdict" id="cfTxt"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[Q_{md,i} = \frac{0.85 \times 130 \times P_i}{86\,400}, \qquad F_i = 1 + \frac{14}{4+\sqrt{P_i/1000}}\]
+        \[\text{suma} = F_1 Q_{md,1} + F_2 Q_{md,2}, \qquad \text{conjunto} = F(P_1+P_2)\,\big(Q_{md,1}+Q_{md,2}\big)\]
+        <p>Como \(F\) baja cuando crece \(P\), el pico conjunto es menor que la suma: los picos de cada rama no ocurren exactamente a la misma hora. Por eso en una confluencia se recalcula con área y población acumuladas en vez de sumar caudales de diseño. Si las dos ramas quedan con \(F\) en el tope de 3.8 (menos de unos 1000 hab en total), no hay reducción.</p>
+        <p>El mínimo de 1.5 L/s es condición de cada tubo: no se arrastra aguas abajo.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="racional" class="calc">
+  <h2>Método racional</h2>
+  <p class="que">Caudal pluvial de un área de drenaje y periodo de retorno según la Tabla 16.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcRac">
+        <div class="ctl"><label for="raA">Área <output id="oraA"></output></label><input type="range" id="raA" min="0.1" max="80" step="0.1" value="1.5"></div>
+        <div class="ctl"><label for="raC">Coeficiente C <output id="oraC"></output></label><input type="range" id="raC" min="0.1" max="1" step="0.05" value="0.7"></div>
+        <div class="ctl"><label for="raI">Intensidad <output id="oraI"></output></label><input type="range" id="raI" min="20" max="250" step="5" value="110"></div>
+        <div class="ctl"><label for="raZ">Zona</label><select id="raZ"><option value="r">Residencial</option><option value="c">Comercial o industrial</option></select></div>
+        <div class="readout">
+          <div><span>Caudal</span><b id="raQ">0</b></div>
+          <div><span>Periodo de retorno</span><b id="raT">0</b></div>
+        </div>
+        <div class="verdict" id="raV"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[Q = 2.78\; C\; i\; A\]
+        <p>\(Q\) en L/s, \(i\) en mm/h, \(A\) en ha. Aplica para áreas <strong>menores de 80 ha</strong> (art. 135). 1 mm/h sobre 1 ha son 10 m³/h, es decir 2.78 L/s.</p>
+        <p>La intensidad se lee de la curva IDF con duración igual al tiempo de concentración:</p>
+        \[t_c = t_e + t_t, \qquad t_t = \frac{L}{60\,v}\]
+        <p>\(t_e\) es el tiempo de entrada y \(t_t\) el de viaje por la tubería, en minutos, con \(L\) en m y \(v\) en m/s. El \(t_c\) mínimo está entre 3 y 10 min.</p>
+        <p><strong>Sistema combinado</strong> (art. 136): el caudal es el pluvial, salvo que el residual supere el 5 % del pluvial; en ese caso se suman, con el residual sin conexiones erradas.</p>
+      </details>
+      <details class="ref"><summary>Tabla 16: periodo de retorno</summary>
+        <div class="tw"><table>
+          <tr><th>Características del área de drenaje</th><th class="n">T (años)</th></tr>
+          <tr><td>Tramos iniciales en zonas residenciales, menos de 2 ha</td><td class="n">3</td></tr>
+          <tr><td>Tramos iniciales en zonas comerciales o industriales, menos de 2 ha</td><td class="n">5</td></tr>
+          <tr><td>Tramos con áreas tributarias entre 2 y 10 ha</td><td class="n">5</td></tr>
+          <tr><td>Tramos con áreas tributarias mayores de 10 ha</td><td class="n">10</td></tr>
+          <tr><td>Canales abiertos que drenan menos de 1000 ha</td><td class="n">50</td></tr>
+          <tr><td>Canales abiertos, más de 1000 ha</td><td class="n">100</td></tr>
+        </table></div>
+        <p class="fuente">Resolución 0330 de 2017. Cada municipio puede fijar otros valores en su POT.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="tubo" class="calc">
+  <h2>Tubo parcialmente lleno</h2>
+  <p class="que">Resuelve la profundidad normal con Manning y revisa el tramo contra los criterios del RAS.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcTubo">
+        <div class="seg" role="group" aria-label="Tipo de sistema">
+          <button aria-pressed="true" data-tipo="san">Sanitario</button>
+          <button aria-pressed="false" data-tipo="plu">Pluvial</button>
+        </div>
+        <div class="ctl"><label for="tD">Diámetro interno <output id="otD"></output></label><input type="range" id="tD" min="140" max="1200" step="1" value="227"></div>
+        <div class="ctl"><label for="tS">Pendiente <output id="otS"></output></label><input type="range" id="tS" min="0.1" max="10" step="0.05" value="0.6"></div>
+        <div class="ctl"><label for="tQ">Caudal de diseño <output id="otQ"></output></label><input type="range" id="tQ" min="1.5" max="1500" step="0.5" value="25"></div>
+        <div class="ctl"><label for="tn">n de Manning</label><select id="tn"><option value="0.009">0.009 PVC NOVAFORT / GRP</option><option value="0.010">0.010 NOVALOC</option><option value="0.013">0.013 concreto</option></select></div>
+        <svg class="diag" id="tSec" viewBox="0 0 420 210" role="img" aria-label="Sección del tubo con la lámina de agua y curvas de elementos hidráulicos"></svg>
+        <div class="readout">
+          <div><span>y/D</span><b id="tyd">0</b></div>
+          <div><span>Velocidad</span><b id="tv">0</b></div>
+          <div><span>τ</span><b id="ttau">0</b></div>
+          <div><span>Froude</span><b id="tF">0</b></div>
+          <div><span>Q a tubo lleno</span><b id="tQ0">0</b></div>
+        </div>
+        <ul class="chk" id="tChk"></ul>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        <p>Geometría de la sección circular, con \(\theta\) el ángulo central mojado en radianes:</p>
+        \[\theta = 2\arccos\!\left(1-\frac{2y}{D}\right)\]
+        \[A = \frac{D^2}{8}(\theta-\sin\theta), \qquad P = \frac{\theta D}{2}, \qquad R = \frac{A}{P}, \qquad T = D\sin\frac{\theta}{2}\]
+        \[Q = \frac{1}{n}A R^{2/3} S^{1/2}\]
+        <p>La calculadora busca \(y/D\) por bisección hasta que Manning da el caudal de diseño. El caudal máximo ocurre cerca de \(y/D \approx 0.94\), así que si el caudal lo supera, el tubo no alcanza.</p>
+        \[Q_0 = \frac{0.312}{n}\, D^{8/3}\, S^{1/2} \quad \text{(tubo lleno)}\]
+        \[v = \frac{Q}{A}, \qquad \tau = \rho g R S, \qquad F = \frac{v}{\sqrt{g\,A/T}}\]
+        <p>Comprobación: \(D = 0.145\) m, \(n = 0.009\), \(S = 1\%\) da \(Q_0 = 20.1\) L/s, igual al catálogo NOVAFORT.</p>
+      </details>
+      <details class="ref"><summary>Criterios del RAS y rugosidad</summary>
+        <div class="tw"><table>
+          <tr><th>Criterio</th><th>Sanitario</th><th>Pluvial y combinado</th></tr>
+          <tr><td>Diámetro mínimo</td><td>170 mm (140 mm si &lt; 2500 hab; 145 mm simplificado)</td><td>260 mm</td></tr>
+          <tr><td>Esfuerzo cortante mínimo</td><td>1.0 Pa</td><td>2.0 Pa</td></tr>
+          <tr><td>Velocidad máxima</td><td colspan="2">5 m/s (hasta 10 m/s con S &gt; 30 % y D ≥ 600 mm o Q ≥ 500 L/s)</td></tr>
+          <tr><td>y/D máximo</td><td>85 % (80 % simplificado)</td><td>93 %</td></tr>
+          <tr><td>Froude</td><td colspan="2">Evitar 0.9 a 1.1; si ocurre, y/D &lt; 0.70</td></tr>
+        </table></div>
+        <p class="fuente">Resolución 0330 de 2017, arts. 140 a 142 y 148 a 151. El RAS 2016 (Título D) agregaba \(v \ge 0.45\) m/s en sanitario y \(\tau \ge 1.5\) Pa para D ≥ 450 mm.</p>
+        <h4>n de Manning</h4>
+        <div class="tw"><table>
+          <tr><th>Material</th><th class="n">n</th></tr>
+          <tr><td>PVC NOVAFORT</td><td class="n">0.009</td></tr>
+          <tr><td>GRP</td><td class="n">0.009</td></tr>
+          <tr><td>PVC NOVALOC</td><td class="n">0.010</td></tr>
+          <tr><td>Concreto</td><td class="n">0.013</td></tr>
+          <tr><td>Canal revestido en concreto</td><td class="n">0.011 a 0.020</td></tr>
+        </table></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="pozo" class="calc">
+  <h2>Pérdida localizada en un pozo</h2>
+  <p class="que">Altura de velocidad y pérdida en el pozo, que se compensa bajando la batea de salida.</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcPozo">
+        <div class="ctl"><label for="pV">Velocidad de salida <output id="opV"></output></label><input type="range" id="pV" min="0.3" max="6" step="0.05" value="1.5"></div>
+        <div class="ctl"><label for="pK">Coeficiente K <output id="opK"></output></label><input type="range" id="pK" min="0.05" max="1.5" step="0.05" value="0.4"></div>
+        <div class="readout">
+          <div><span>Altura de velocidad</span><b id="pHv">0</b></div>
+          <div><span>Pérdida h<sub>m</sub></span><b id="pHm">0</b></div>
+        </div>
+        <div class="verdict" id="pTxt"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[h_m = K\,\frac{v^2}{2g}\]
+        <p>Con velocidades mayores de 5 m/s el pozo necesita mecanismos de disipación de energía (art. 154). Si la diferencia de bateas pasa de 0.75 m, se requiere cámara de caída (art. 155).</p>
+      </details>
+      <details class="ref"><summary>Tabla: K del método básico</summary>
+        <div class="tw"><table>
+          <tr><th>Condición del pozo</th><th class="n">K</th></tr>
+          <tr><td>Una entrada, cambio de dirección Δ = 0°</td><td class="n">0.5</td></tr>
+          <tr><td>Una entrada, Δ = 90°</td><td class="n">0.8</td></tr>
+          <tr><td>Dos entradas, ángulo mayor de 90°</td><td class="n">0.9</td></tr>
+          <tr><td>Tres entradas o más</td><td class="n">1.0</td></tr>
+        </table></div>
+        <p class="fuente">Método básico del RAS 2016. El HEC-22 se usa cuando el tubo de entrada queda sumergido.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="empate" class="calc">
+  <h2>Tramo y empate en un pozo</h2>
+  <p class="que">Revisa el tramo que llega, calcula el que sale y fija la batea de salida para que la línea de energía sea continua.</p>
+  <div class="cols">
+    <div class="izq alto">
+      <div class="lamina" id="ejCalc">
+        <h4>Tramo que llega al pozo</h4>
+        <div class="grid2">
+          <div class="ctl"><label for="ejQ">Q (L/s)</label><input type="number" id="ejQ" value="1.5" min="0.1" step="0.1"></div>
+          <div class="ctl"><label for="ejD">D interno (mm)</label><input type="number" id="ejD" value="182" min="50" step="1"></div>
+          <div class="ctl"><label for="ejS">S (%)</label><input type="number" id="ejS" value="2" min="0.05" step="0.05"></div>
+          <div class="ctl"><label for="ejn">n de Manning</label><select id="ejn"><option value="0.009" selected>0.009 NOVAFORT</option><option value="0.010">0.010 NOVALOC</option><option value="0.013">0.013 concreto</option></select></div>
+          <div class="ctl" style="grid-column:1/-1"><label for="ejB">Batea al llegar al pozo (m)</label><input type="number" id="ejB" value="96.100" step="0.001"></div>
+        </div>
+        <div class="readout">
+          <div><span>y/D</span><b id="ejyd">0</b></div>
+          <div><span>Profundidad y</span><b id="ejy">0</b></div>
+          <div><span>Velocidad</span><b id="ejv">0</b></div>
+          <div><span>Altura de velocidad v²/2g</span><b id="ejhv">0</b></div>
+          <div><span>Froude</span><b id="ejF">0</b></div>
+          <div><span>τ = γRS</span><b id="ejtau">0</b></div>
+          <div><span>Q a tubo lleno</span><b id="ejQ0">0</b></div>
+        </div>
+        <ul class="chk" id="ejChk"></ul>
+
+        <h4>Tramo que sale y empate</h4>
+        <p class="hint">Mismo diámetro y n que el tramo de llegada.</p>
+        <div class="grid2">
+          <div class="ctl"><label for="ejQ2">Q de salida (L/s)</label><input type="number" id="ejQ2" value="2.0" min="0.1" step="0.1"></div>
+          <div class="ctl"><label for="ejS2">S de salida (%)</label><input type="number" id="ejS2" value="2.1" min="0.05" step="0.05"></div>
+        </div>
+        <div class="ctl"><label for="ejK">K del pozo (método básico)</label>
+          <select id="ejK">
+            <option value="0.5">0.5: una entrada, Δ = 0°</option>
+            <option value="0.8">0.8: una entrada, Δ = 90°</option>
+            <option value="0.9">0.9: dos entradas, ángulo mayor de 90°</option>
+            <option value="1.0" selected>1.0: tres o más entradas (el valor de clase)</option>
+          </select></div>
+        <svg class="diag" id="ejEmpateCalc" viewBox="0 0 460 350" role="img" aria-label="Diagrama de cotas del empate calculado"></svg>
+        <div class="readout">
+          <div><span>E que llega</span><b id="ejE1">0</b></div>
+          <div><span>Pérdida ΔE</span><b id="ejdE">0</b></div>
+          <div><span>E que sale</span><b id="ejE2">0</b></div>
+          <div><span>Lámina de salida</span><b id="ejL2">0</b></div>
+          <div><span>Batea de salida</span><b id="ejB2">0</b></div>
+          <div><span>Caída Δz</span><b id="ejdz">0</b></div>
+        </div>
+        <div class="verdict" id="ejTxt"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        <p>Cada tramo se resuelve con Manning a tubo parcialmente lleno (igual que la calculadora anterior) para obtener \(y\) y \(v\). Luego, en este orden:</p>
+        \[E_1 = B_1 + y_1 + \frac{v_1^2}{2g}\]
+        \[\Delta E = K\,\frac{v_2^2}{2g} \quad \text{(con la velocidad del tubo que sale)}\]
+        \[E_2 = E_1 - \Delta E, \qquad L_2 = E_2 - \frac{v_2^2}{2g}, \qquad B_2 = L_2 - y_2\]
+        \[\Delta z = B_1 - B_2 \le 0.75\ \text{m} \;\Rightarrow\; \text{sin cámara de caída}\]
+        <p>Con los valores por defecto se reproduce el ejemplo de clase (MH1 a MH3 con NOVAFORT de 200 mm, empate en MH3): \(E_1 = 96.162\), \(\Delta E \approx 0.05\) m, batea de salida \(\approx 96.038\) y \(\Delta z \approx 0.062\) m.</p>
+        <div class="ojo">
+          <p><strong>Cotas del tablero:</strong> se leía 95.062, 95.038 y Δz = 1.062, pero la aritmética exige 96.x. Con Δz = 1.062 m sí haría falta cámara de caída, así que el error cambia la conclusión.</p>
+          <p><strong>Caudal de MH3 a MH4:</strong> la planta dice 3.0 L/s, pero el empate usó del orden de 2.0 L/s. Prueba con 3.0 en la calculadora para ver cuánto cambia la batea de salida.</p>
+        </div>
+      </details>
+      <details class="ref"><summary>Tablas y criterios</summary>
+        <h4>K del método básico</h4>
+        <div class="tw"><table>
+          <tr><th>Condición del pozo</th><th class="n">K</th></tr>
+          <tr><td>Una entrada, Δ = 0°</td><td class="n">0.5</td></tr>
+          <tr><td>Una entrada, Δ = 90°</td><td class="n">0.8</td></tr>
+          <tr><td>Dos entradas, ángulo mayor de 90°</td><td class="n">0.9</td></tr>
+          <tr><td>Tres entradas o más</td><td class="n">1.0</td></tr>
+        </table></div>
+        <h4>Chequeos que aplica al tramo de llegada</h4>
+        <div class="tw"><table>
+          <tr><th>Criterio</th><th>Valor</th><th>Fuente</th></tr>
+          <tr><td>Velocidad mínima, D &lt; 450 mm</td><td>≥ 0.45 m/s</td><td>RAS 2016, Título D</td></tr>
+          <tr><td>Esfuerzo cortante</td><td>≥ 1.0 Pa (1.5 Pa si D ≥ 450 mm)</td><td>Art. 141 y RAS 2016</td></tr>
+          <tr><td>Relación y/D</td><td>≤ 0.85</td><td>Art. 151</td></tr>
+          <tr><td>Froude</td><td>fuera de 0.9 a 1.1, o y/D &lt; 0.70</td><td>Clase</td></tr>
+          <tr><td>Diámetro mínimo sanitario</td><td>≥ 170 mm</td><td>Art. 140</td></tr>
+          <tr><td>Velocidad máxima</td><td>≤ 5 m/s</td><td>Art. 142</td></tr>
+          <tr><td>Cámara de caída</td><td>si Δz &gt; 0.75 m</td><td>Art. 155</td></tr>
+        </table></div>
+        <h4>Profundidad mínima a la clave (Tabla 18)</h4>
+        <div class="tw"><table>
+          <tr><th>Servidumbre</th><th class="n">Profundidad</th></tr>
+          <tr><td>Vías peatonales o zonas verdes</td><td class="n">0.75 m</td></tr>
+          <tr><td>Vías vehiculares</td><td class="n">1.20 m</td></tr>
+        </table></div>
+        <p class="fuente">La profundidad se mide a la clave; la pendiente se calcula con las cotas de batea.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="ventana" class="calc">
+  <h2>Sumidero de ventana</h2>
+  <p class="que">Longitud de ventana que capta todo el caudal de la cuneta y eficiencia de una ventana más corta (HEC-22, unidades SI).</p>
+  <div class="cols">
+    <div class="izq">
+      <div class="lamina" id="calcVent">
+        <div class="ctl"><label for="vQ">Caudal en la cuneta <output id="ovQ"></output></label><input type="range" id="vQ" min="0.005" max="0.15" step="0.001" value="0.036"></div>
+        <div class="ctl"><label for="vSL">Pendiente longitudinal S<sub>L</sub> <output id="ovSL"></output></label><input type="range" id="vSL" min="0.002" max="0.08" step="0.001" value="0.01"></div>
+        <div class="ctl"><label for="vSx">Pendiente transversal S<sub>x</sub> <output id="ovSx"></output></label><input type="range" id="vSx" min="0.01" max="0.06" step="0.001" value="0.02"></div>
+        <div class="ctl"><label for="vL">Longitud de la ventana <output id="ovL"></output></label><input type="range" id="vL" min="0.5" max="10" step="0.1" value="3"></div>
+        <div class="ctl"><label for="vn">n de la cuneta <output id="ovn"></output></label><input type="range" id="vn" min="0.012" max="0.02" step="0.001" value="0.016"></div>
+        <div class="readout">
+          <div><span>L<sub>T</sub> (100 %)</span><b id="vLT">0</b></div>
+          <div><span>Eficiencia</span><b id="vE">0</b></div>
+          <div><span>Interceptado</span><b id="vQi">0</b></div>
+        </div>
+        <div class="verdict" id="vTxt"></div>
+      </div>
+    </div>
+    <div class="refcol">
+      <details class="ref"><summary>Fórmulas</summary>
+        \[L_T = 0.817\,Q^{0.42} S_L^{0.3}\left(\frac{1}{n S_x}\right)^{0.6}\]
+        \[E = 1-\left(1-\frac{L}{L_T}\right)^{1.8} \quad (L < L_T), \qquad Q_i = E\,Q\]
+        <p>\(Q\) en m³/s, \(L\) y \(L_T\) en m. Con los valores por defecto sale el ejemplo de clase: \(L_T = 6.35\) m y, con una ventana de 3 m, \(E = 0.68\). La depresión en la cuneta reduce mucho \(L_T\) (se usa \(S_e = S_x + S'_w E_0\) en lugar de \(S_x\)).</p>
+      </details>
+      <details class="ref"><summary>Requisitos (art. 156)</summary>
+        <div class="tw"><table>
+          <tr><th>Parámetro</th><th class="n">Valor</th></tr>
+          <tr><td>Diámetro interno de la conexión</td><td class="n">215 mm</td></tr>
+          <tr><td>Pendiente de la conexión</td><td class="n">2 %</td></tr>
+          <tr><td>Longitud máxima de la conexión</td><td class="n">15 m</td></tr>
+          <tr><td>Bombeo de la vía</td><td class="n">1 % a 4 %, usual 2 %</td></tr>
+        </table></div>
+        <p class="fuente">RAS 2016: ventanas no usables con pendientes mayores de 3 % ni más largas de 1.5 m.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <p>Basado en las diapositivas del curso de Acueductos y Alcantarillados, la NTC 1500:2023, la Resolución 0330 de 2017, NFPA 13 y el HEC-22 (Brown et al., 2001). Las calculadoras son de apoyo para el parcial: para un diseño real, verifica con la norma y el catálogo del fabricante.</p>
+</footer>
+</main>
+
+<script>
+/* =========================================================
+   Utilidades
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Formato numérico con punto decimal, quitando ceros sobrantes
+const f = (x, d = 2) => (isFinite(x) ? (+x.toFixed(d)).toString() : "-");
+const NS = "http://www.w3.org/2000/svg";
+// Crea un elemento SVG con atributos (y texto opcional) dentro de "parent"
+const mk = (parent, tag, at, txt) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in at) e.setAttribute(k, at[k]);
+  if (txt != null) e.textContent = txt;
+  parent.appendChild(e); return e;
+};
+// Botones tipo "segmented control": marca el pulsado y llama cb(valor)
+function seg(container, attr, cb) {
+  $$("button", container).forEach(b => b.addEventListener("click", () => {
+    $$("button", container).forEach(x => x.setAttribute("aria-pressed", x === b));
+    cb(b.dataset[attr]);
+  }));
+}
+// Interpolación lineal en una tabla [[x,y],...] ordenada por x (extrapola con el último tramo)
+function interp(x, pts) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (x <= pts[i][0]) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    }
+  }
+  const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1];
+  return y1 + (y1 - y0) * (x - x1) / (x1 - x0);
+}
+// Geometría de la sección circular para una relación y/D (D en m)
+function geo(yd, D) {
+  const th = 2 * Math.acos(1 - 2 * yd);
+  const A = D * D / 8 * (th - Math.sin(th)), P = th * D / 2, T = D * Math.sin(th / 2);
+  return { th, A, P, R: A / P, T };
+}
+
+/* =========================================================
+   Navegación y color de red por sección
+   ========================================================= */
+const COLOR = { presion: "--fria", hunter: "--fria", diametro: "--fria", uad: "--sanit", cubierta: "--lluvia", rociadores: "--fuego",
+  sanitario: "--sanit", confluencia: "--sanit", racional: "--lluvia", tubo: "--sanit", pozo: "--sanit", empate: "--sanit", ventana: "--lluvia" };
+const tpl = $("#navTpl");
+$("#navDesk").appendChild(tpl.content.cloneNode(true));
+$("#navMobile").appendChild(tpl.content.cloneNode(true));
+// Índice del inicio (solo celular): mismos enlaces, en dos grupos
+(function () {
+  const frag = tpl.content;
+  const grupos = [["Dentro del edificio", frag.querySelectorAll(".nav")[0]], ["Bajo la calle", frag.querySelectorAll(".nav")[1]]];
+  grupos.forEach(([t, ul]) => {
+    const d = document.createElement("div");
+    d.innerHTML = `<h3>${t}</h3>`;
+    d.appendChild(ul.cloneNode(true)).className = "";
+    $("#indice").appendChild(d);
+  });
+})();
+for (const id in COLOR) {
+  const v = `var(${COLOR[id]})`;
+  document.getElementById(id).style.setProperty("--red", v);
+  $$(`a[href="#${id}"]`).forEach(a => a.style.setProperty("--c", v));
+}
+const sheet = $("#sheet");
+function toggleSheet(open) {
+  sheet.classList.toggle("open", open);
+  $("#openNav").setAttribute("aria-expanded", open);
+  if (open) $("#closeNav").focus();
+}
+$("#openNav").onclick = () => toggleSheet(true);
+$("#closeNav").onclick = () => toggleSheet(false);
+sheet.addEventListener("click", e => { if (e.target === sheet || e.target.closest("a")) toggleSheet(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") toggleSheet(false); });
+const navLinks = $$(".rail .nav a, .sheet .nav a");
+// Marca en el menú la calculadora que ocupa la franja central de la pantalla
+const navIO = new IntersectionObserver(entries => entries.forEach(en => {
+  if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+}), { rootMargin: "-35% 0px -60% 0px" });
+$$("section.calc").forEach(s => navIO.observe(s));
+
+// Fórmulas y tablas: abiertas en escritorio (hay espacio al lado), plegadas en celular
+const ancho = matchMedia("(min-width:1080px)");
+function abrirRefs() { $$("details.ref").forEach(d => d.open = ancho.matches); }
+abrirRefs(); ancho.addEventListener("change", abrirRefs);
+
+/* =========================================================
+   Fondo: curvas q/Q0 y v/V0 contra y/D de la sección circular.
+   Es la gráfica de elementos hidráulicos del curso, calculada con Manning.
+   ========================================================= */
+(function () {
+  const svg = $("#bg");
+  const X = x => 120 + 760 * x / 1.2, Y = y => 900 - 800 * y;
+  const ink = "#e9e5db";
+  // ejes y líneas guía de y/D máximo (0.85 sanitario, 0.93 pluvial)
+  mk(svg, "path", { d: `M${X(0)} ${Y(0)} H${X(1.2)} M${X(0)} ${Y(0)} V${Y(1)}`, stroke: ink, "stroke-width": 2, fill: "none" });
+  [0.85, 0.93].forEach(y => {
+    mk(svg, "line", { x1: X(0), y1: Y(y), x2: X(1.2), y2: Y(y), stroke: "#d9a548", "stroke-width": 1.5, "stroke-dasharray": "8 10" });
+    mk(svg, "text", { x: X(0) - 14, y: Y(y) + 6, "font-size": 20, fill: "#d9a548", "text-anchor": "end" }, y);
+  });
+  mk(svg, "text", { x: X(1.2), y: Y(0) + 34, "font-size": 20, fill: ink, "text-anchor": "end" }, "relación con tubo lleno");
+  mk(svg, "text", { x: X(0) - 14, y: Y(1) + 6, "font-size": 20, fill: ink, "text-anchor": "end" }, "y/D");
+  let dq = "", dv = "";
+  for (let i = 1; i <= 200; i++) {
+    const y = i / 200, G = geo(y, 1), A0 = Math.PI / 4;
+    const qr = G.A * Math.pow(G.R, 2 / 3) / (A0 * Math.pow(0.25, 2 / 3)), vr = Math.pow(G.R / 0.25, 2 / 3);
+    dq += (i > 1 ? "L" : "M") + X(qr).toFixed(1) + " " + Y(y).toFixed(1);
+    dv += (i > 1 ? "L" : "M") + X(vr).toFixed(1) + " " + Y(y).toFixed(1);
+  }
+  // pathLength=1 permite animar el trazo con stroke-dasharray sin medir la curva
+  mk(svg, "path", { d: dq, stroke: "#62c4e3", "stroke-width": 5, fill: "none", pathLength: 1, class: "draw" });
+  mk(svg, "path", { d: dv, stroke: "#7cc79c", "stroke-width": 4, fill: "none", pathLength: 1, class: "draw d2" });
+  mk(svg, "text", { x: X(0.55), y: Y(0.58), "font-size": 26, fill: "#62c4e3" }, "q/Q₀");
+  mk(svg, "text", { x: X(1.03), y: Y(0.4), "font-size": 26, fill: "#7cc79c" }, "v/V₀");
+  // el fondo se luce en el inicio y se calma detrás de las calculadoras
+  new IntersectionObserver(es => es.forEach(e => document.body.classList.toggle("lejos", !e.isIntersecting)), { threshold: 0.15 }).observe($("#inicio"));
+})();
+
+/* =========================================================
+   Presión estática por piso
+   ========================================================= */
+(function () {
+  const H = 3, hAp = 1;            // entrepiso y altura del punto de consumo (m)
+  const PSI = 0.704;                // m.c.a. por psi
+  let sis = "tanque";
+  const box = $("#simPresion");
+  seg($(".seg", box), "sis", v => { sis = v; draw(); });
+  ["pPisos", "pRed", "pTk", "pMin", "pMax"].forEach(id => $("#" + id).addEventListener("input", draw));
+  // Clasifica una presión (m.c.a.) según los límites de la NTC 1500
+  const cls = p => p < 5.6 ? "var(--fuego)" : p < 10.5 ? "var(--sanit)" : p <= 56 ? "var(--okc)" : "var(--over)";
+
+  function draw() {
+    const N = +$("#pPisos").value;
+    $("#oPisos").textContent = N + " (" + N * H + " m)";
+    $("#oRed").textContent = $("#pRed").value + " m.c.a.";
+    $("#oTk").textContent = $("#pTk").value + " m";
+    let pmin = +$("#pMin").value, pmax = +$("#pMax").value;
+    if (pmax <= pmin) { pmax = pmin + 10; $("#pMax").value = pmax; }
+    $("#oMin").textContent = pmin + " psi";
+    $("#oMax").textContent = pmax + " psi";
+    $$("[data-for]", box).forEach(el => el.style.display = el.dataset.for === sis ? "" : "none");
+
+    // presión en cada piso: carga total disponible menos cota del punto de consumo
+    const floors = [];
+    for (let i = 1; i <= N; i++) {
+      const z = (i - 1) * H + hAp;
+      let lo, hi;
+      if (sis === "directo") { lo = hi = +$("#pRed").value - z; }
+      else if (sis === "tanque") { lo = hi = N * H + +$("#pTk").value - z; }
+      else { lo = pmin * PSI - z; hi = pmax * PSI - z; }
+      // en hidroneumático cuenta el peor caso de cada extremo
+      let c = cls(lo);
+      if (sis === "hidro" && lo >= 5.6 && hi > 56) c = "var(--over)";
+      floors.push({ i, lo, hi, c });
+    }
+
+    const svg = $("#edif"); svg.innerHTML = "";
+    const top = 30, bot = 310, x0 = 70, w = 170, fh = (bot - top) / N;
+    floors.forEach(fl => {
+      const y = bot - fl.i * fh;
+      mk(svg, "rect", { x: x0, y: y + 1, width: w, height: Math.max(fh - 2, 1), rx: 3, fill: fl.c, opacity: .8 });
+      if (fh >= 13 || fl.i === 1 || fl.i === N) {
+        mk(svg, "text", { x: x0 + w + 10, y: y + fh / 2 + 5, "font-size": 13, fill: "#e9e5db" }, sis === "hidro" ? `${f(fl.lo, 1)} a ${f(fl.hi, 1)}` : f(fl.lo, 1) + " m.c.a.");
+        mk(svg, "text", { x: x0 - 10, y: y + fh / 2 + 5, "font-size": 12, fill: "#9eaaad", "text-anchor": "end" }, "piso " + fl.i);
+      }
+    });
+    mk(svg, "line", { x1: 20, y1: bot, x2: 400, y2: bot, stroke: "#6b5a3d", "stroke-width": 3 });
+    if (sis === "tanque") {
+      const ht = Math.min(+$("#pTk").value / H * fh, 26) + 6;
+      mk(svg, "rect", { x: x0 + w - 60, y: top - ht, width: 50, height: ht, fill: "#62c4e3", opacity: .5, rx: 3 });
+    }
+    if (sis === "directo") {
+      mk(svg, "path", { d: `M0 ${bot + 10} H${x0 + 20}`, stroke: "#62c4e3", "stroke-width": 5 });
+      mk(svg, "text", { x: 4, y: bot - 6, "font-size": 12, fill: "#62c4e3" }, "red");
+    }
+    if (sis === "hidro") mk(svg, "rect", { x: 4, y: bot - 40, width: 44, height: 40, rx: 14, fill: "#1b2a33", stroke: "#62c4e3", "stroke-width": 2 });
+
+    const cnt = c => floors.filter(x => x.c === c).length;
+    const r = cnt("var(--fuego)"), a = cnt("var(--sanit)"), o = cnt("var(--over)");
+    const msg = [];
+    if (r) msg.push(`<span class="bad">${r} piso(s) no alcanzan los 5.6 m.c.a. (8 psi).</span>`);
+    if (a) msg.push(`<span class="warn">${a} piso(s) sirven para aparatos sin fluxómetro, pero no para fluxómetros (10.5 m.c.a.).</span>`);
+    if (o) msg.push(`<span style="color:var(--over)">${o} piso(s) pasan de 56 m.c.a. (80 psi): necesitan válvula reductora o zonificación.</span>`);
+    if (!msg.length) msg.push(`<span class="ok">Todos los pisos quedan entre 10.5 y 56 m.c.a.: sirven incluso con fluxómetro.</span>`);
+    if (sis === "tanque" && (r || a)) msg.push("Los pisos de arriba tienen poca columna de agua encima; por eso se usa equipo de presión para los últimos pisos.");
+    if (sis === "hidro") msg.push("P<sub>min</sub> manda en el piso más alto y P<sub>max</sub> en el más bajo.");
+    $("#vPres").innerHTML = msg.join("<br>");
+  }
+  draw();
+})();
+
+/* =========================================================
+   Hunter: Tablas B.1.3.3(2) y B.1.3.3(3) de la NTC 1500:2023
+   ========================================================= */
+// [gpm, carga tanque, carga fluxómetro]. Fila de 500 gpm corregida de 3320 a 3620 (ver nota en la tabla).
+const HT = [[1,0.5],[2,1],[3,3],[4,4],[5,6],[6,7],[7,8],[8,10],[9,12],[10,13],[11,15],[12,16],[13,18],[14,20],[15,21],[16,23],[17,24],[18,26],[19,28],[20,30],[21,32],[22,34,5],[23,36,6],[24,39,7],[25,42,8],[26,44,9],[27,46,10],[28,49,11],[29,51,12],[30,54,13],[31,56,14],[32,58,15],[33,60,16],[34,63,18],[35,66,20],[36,69,21],[37,74,23],[38,78,25],[39,83,26],[40,86,28],[41,90,30],[42,95,31],[43,99,33],[44,103,35],[45,107,37],[46,111,39],[47,115,42],[48,119,44],[49,123,46],[50,127,48],[51,130,50],[52,135,52],[53,141,54],[54,146,57],[55,151,60],[56,155,63],[57,160,66],[58,165,69],[59,170,73],[60,175,76],[62,185,82],[64,195,88],[66,205,95],[68,215,102],[70,225,108],[72,236,116],[74,245,124],[76,254,132],[78,264,140],[80,275,148],[82,284,158],[84,294,168],[86,305,176],[88,315,186],[90,326,195],[92,337,205],[94,348,214],[96,359,223],[98,370,234],[100,380,245],[105,406,270],[110,431,295],[115,455,329],[120,479,365],[125,506,396],[130,533,430],[135,559,460],[140,585,490],[145,611,521],[150,638,559],[155,665,596],[160,692,631],[165,719,666],[170,748,700],[175,778,739],[180,809,775],[185,840,811],[190,874,850],[200,945,931],[210,1018,1009],[220,1091,1091],[230,1173,1173],[240,1254,1254],[250,1335,1335],[260,1418,1418],[270,1500,1500],[280,1583,1583],[290,1668,1668],[300,1755,1755],[310,1845,1845],[320,1926,1926],[330,2018,2018],[340,2110,2110],[350,2204,2204],[360,2298,2298],[370,2388,2388],[380,2480,2480],[390,2575,2575],[400,2670,2670],[410,2765,2765],[420,2862,2862],[430,2960,2960],[440,3060,3060],[450,3150,3150],[500,3620,3620],[550,4070,4070],[600,4480,4480],[700,5380,5380],[800,6280,6280],[900,7280,7280],[1000,8300,8300],[1075,9000,9000]];
+const GPM = 0.06309; // L/s por gpm
+// La tabla viene ordenada por gpm; se invierte a curvas carga -> L/s
+const curvaT = [[0, 0]].concat(HT.map(r => [r[1], r[0] * GPM]));
+const curvaF = HT.filter(r => r[2]).map(r => [r[2], r[0] * GPM]);
+function demanda(u, flux) {
+  if (u <= 0) return 0;
+  return flux ? interp(Math.max(u, 5), curvaF) : interp(u, curvaT);
+}
+// Tabla completa en la columna de referencia
+$("#hTabla").innerHTML = HT.map(r => `<tr><td class="n">${r[0]}</td><td class="n">${(r[0] * GPM).toFixed(2)}</td><td class="n${r[0] === 500 ? " fix" : ""}">${r[1]}</td><td class="n${r[0] === 500 ? " fix" : ""}">${r[2] ?? ""}</td></tr>`).join("");
+
+(function () {
+  // [nombre, detalle, [fría, caliente, total], fluxómetro?]
+  const AP = [
+    ["Lavamanos", "privado", [0.5, 0.5, 0.7]],
+    ["Lavamanos", "público", [1.5, 1.5, 2.0]],
+    ["Ducha", "privado", [1.0, 1.0, 1.4]],
+    ["Ducha", "público", [3.0, 3.0, 4.0]],
+    ["Inodoro de tanque", "privado", [2.2, 0, 2.2]],
+    ["Inodoro de tanque", "público", [5.0, 0, 5.0]],
+    ["Inodoro con fluxómetro", "privado", [4.0, 0, 4.0], true],
+    ["Inodoro con fluxómetro", "público", [6.0, 0, 6.0], true],
+    ["Orinal 1.1 a 2.0 Lpf", "público", [2.0, 0, 2.0], true],
+    ["Poceta de cocina", "privado", [1.0, 1.0, 1.4]],
+    ["Lavadero", "privado", [1.0, 1.0, 1.4]],
+    ["Lavadora 8 lb", "privado", [1.0, 1.0, 1.4]]
+  ];
+  const cnt = AP.map(() => 0);
+  cnt[0] = 4; cnt[2] = 4; cnt[4] = 4; cnt[9] = 2; cnt[10] = 1; cnt[11] = 1; // un apartamento tipo
+  let col = 2;
+  const box = $("#fxHunter");
+  AP.forEach((a, i) => {
+    const d = document.createElement("div"); d.className = "fx";
+    d.innerHTML = `<div class="nm">${a[0]}<small>${a[1]}, ${a[2].join(" / ")} wsfu</small></div><div class="step"><button aria-label="Quitar ${a[0]} ${a[1]}">−</button><output>${cnt[i]}</output><button aria-label="Agregar ${a[0]} ${a[1]}">+</button></div>`;
+    const [m, o, p] = d.querySelectorAll("button, output");
+    m.onclick = () => { cnt[i] = Math.max(0, cnt[i] - 1); o.textContent = cnt[i]; calc(); };
+    p.onclick = () => { cnt[i]++; o.textContent = cnt[i]; calc(); };
+    box.appendChild(d);
+  });
+  seg($("#calcHunter .seg"), "col", v => { col = +v; calc(); });
+
+  function calc() {
+    const u = AP.reduce((s, a, i) => s + cnt[i] * a[2][col], 0);
+    const flux = AP.some((a, i) => a[3] && cnt[i] > 0 && a[2][col] > 0);
+    const q = demanda(u, flux);
+    $("#hU").textContent = f(u, 1) + " wsfu";
+    $("#hQ").textContent = q.toFixed(2) + " L/s";
+    $("#hC").textContent = flux ? "Fluxómetro" : "Tanque";
+    let t = u === 0 ? "Agrega aparatos para ver la demanda." :
+      `Con ${f(u, 1)} unidades la demanda probable es ${f(q, 2)} L/s (${f(q / GPM, 1)} gpm).`;
+    if (flux && u > 0 && u < 5) t += " La curva de fluxómetros empieza en 5 unidades, así que se toma ese valor como mínimo.";
+    if (u > 0) t += ` Sumando caudales sin simultaneidad, con 0.33 L/s por unidad, saldrían ${f(u * 0.33, 1)} L/s.`;
+    if (col !== 2) t += " Estás dimensionando solo la red de agua " + (col === 0 ? "fría." : "caliente.");
+    $("#hV").textContent = t;
+    chart(u, q, flux);
+  }
+
+  function chart(u, q, flux) {
+    const svg = $("#hChart"); svg.innerHTML = "";
+    const W = 420, Hh = 250, L = 46, B = 34, T = 12, R = 12;
+    const xmax = Math.max(200, Math.ceil(u * 1.4 / 100) * 100);
+    const ymax = Math.max(1, Math.ceil(Math.max(demanda(xmax, true), q) * 1.1));
+    const X = x => L + (W - L - R) * x / xmax, Y = y => Hh - B - (Hh - B - T) * y / ymax;
+    for (let k = 0; k <= 4; k++) {
+      const xv = xmax * k / 4, yv = ymax * k / 4;
+      mk(svg, "line", { x1: X(xv), y1: T, x2: X(xv), y2: Hh - B, stroke: "#293a43" });
+      mk(svg, "line", { x1: L, y1: Y(yv), x2: W - R, y2: Y(yv), stroke: "#293a43" });
+      mk(svg, "text", { x: X(xv), y: Hh - B + 16, "font-size": 11, fill: "#9eaaad", "text-anchor": "middle" }, f(xv, 0));
+      mk(svg, "text", { x: L - 6, y: Y(yv) + 4, "font-size": 11, fill: "#9eaaad", "text-anchor": "end" }, f(yv, 1));
+    }
+    mk(svg, "text", { x: W - R, y: Hh - 4, "font-size": 11, fill: "#9eaaad", "text-anchor": "end" }, "carga (wsfu)");
+    mk(svg, "text", { x: 4, y: T + 2, "font-size": 11, fill: "#9eaaad" }, "L/s");
+    const path = (fx, x0) => { let d = ""; for (let i = 0; i <= 120; i++) { const x = x0 + (xmax - x0) * i / 120; d += (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(fx(x)).toFixed(1); } return d; };
+    mk(svg, "path", { d: path(x => demanda(x, false), 0), stroke: "#62c4e3", "stroke-width": 2.5, fill: "none", opacity: flux ? .45 : 1 });
+    mk(svg, "path", { d: path(x => demanda(x, true), 5), stroke: "#ef6b5a", "stroke-width": 2.5, fill: "none", opacity: flux ? 1 : .45 });
+    mk(svg, "text", { x: X(xmax * .62), y: Y(demanda(xmax * .62, true)) - 8, "font-size": 12, fill: "#ef6b5a" }, "fluxómetros");
+    mk(svg, "text", { x: X(xmax * .7), y: Y(demanda(xmax * .7, false)) + 18, "font-size": 12, fill: "#62c4e3" }, "tanques");
+    if (u > 0) mk(svg, "circle", { cx: X(u), cy: Y(q), r: 6, fill: "#e9e5db", stroke: "#0e171c", "stroke-width": 2 });
+  }
+  calc();
+})();
+
+/* =========================================================
+   Diámetro por velocidad
+   ========================================================= */
+(function () {
+  let v = 2.4;
+  // diámetros internos aproximados de tubería de presión (mm)
+  const NOM = [["½\"", 15.5], ["¾\"", 20.5], ["1\"", 26.2], ["1¼\"", 33.2], ["1½\"", 38.1], ["2\"", 47.6], ["2½\"", 57.4], ["3\"", 69.8], ["4\"", 89.8]];
+  seg($("#calcDiam .seg"), "v", x => { v = +x; calc(); });
+  $("#dQ").addEventListener("input", calc);
+  function calc() {
+    const Q = +$("#dQ").value / 1000;
+    $("#odQ").textContent = f(Q * 1000, 2) + " L/s";
+    const D = Math.sqrt(4 * Q / (Math.PI * v)) * 1000;
+    $("#dD").textContent = f(D, 1) + " mm";
+    const n = NOM.find(x => x[1] >= D);
+    $("#dN").textContent = n ? n[0] : "más de 4\"";
+    $("#dV").textContent = `D = √(4 × ${f(Q, 5)} / (π × ${v})) = ${f(D / 1000, 4)} m.` + (n ? ` El primer nominal con diámetro interno de al menos ${f(D, 1)} mm es ${n[0]} (${n[1]} mm), con v = ${f(4 * Q / (Math.PI * (n[1] / 1000) ** 2), 2)} m/s.` : "");
+  }
+  calc();
+})();
+
+/* =========================================================
+   Unidades de desagüe (Tablas 8.9.1, 8.10.1(1) y 8.10.1(2))
+   ========================================================= */
+(function () {
+  // [aparato, UAD, es inodoro?]
+  const AP = [["Inodoro con fluxómetro", 4, true], ["Inodoro de tanque privado", 3, true], ["Orinal", 4], ["Lavamanos", 1], ["Ducha (hasta 0.36 L/s)", 2], ["Lavaplatos doméstico", 2], ["Lavadora residencial", 2], ["Lavatraperos (poceta de servicio)", 2], ["Desagüe de piso", 2], ["Bañera", 2], ["Bidé", 1]];
+  $("#uTablaAp").insertAdjacentHTML("beforeend", AP.map(a => `<tr><td>${a[0]}</td><td class="n">${a[1]}</td></tr>`).join(""));
+  const cnt = AP.map(() => 0);
+  const D = ["1½\"", "2\"", "2½\"", "3\"", "4\"", "5\"", "6\"", "8\"", "10\"", "12\""];
+  const RAMAL = [3, 6, 12, 20, 160, 360, 620, 1400, 2500, 3900];   // 12": 3900 (corregido)
+  const BAJ3 = [4, 10, 20, 48, 240, 540, 960, 2200, 3800, 6000];
+  const BAJ4 = [8, 24, 42, 72, 500, 1100, 1900, 3600, 5600, 8400];
+  // colector de la edificación por pendiente; 0 = no permitido
+  const COL = { 1: [0, 0, 0, 36, 180, 390, 700, 1600, 2900, 4600], 2: [3, 21, 24, 42, 216, 480, 840, 1920, 3500, 5600], 4: [3, 26, 31, 50, 250, 575, 1000, 2300, 4200, 6700] };
+  const box = $("#fxUAD"), outs = [];
+  AP.forEach((a, i) => {
+    const d = document.createElement("div"); d.className = "fx";
+    d.innerHTML = `<div class="nm">${a[0]}<small>${a[1]} UAD</small></div><div class="step"><button aria-label="Quitar ${a[0]}">−</button><output>0</output><button aria-label="Agregar ${a[0]}">+</button></div>`;
+    const [m, o, p] = d.querySelectorAll("button, output"); outs.push(o);
+    m.onclick = () => { cnt[i] = Math.max(0, cnt[i] - 1); o.textContent = cnt[i]; calc(); };
+    p.onclick = () => { cnt[i]++; o.textContent = cnt[i]; calc(); };
+    box.appendChild(d);
+  });
+  $("#uS").onchange = calc;
+  const setAll = arr => { arr.forEach((v, i) => { cnt[i] = v; outs[i].textContent = v; }); calc(); };
+  $("#uEj").onclick = () => setAll([4, 0, 4, 8, 0, 0, 0, 2, 0, 0, 0]);
+  $("#uCl").onclick = () => setAll(AP.map(() => 0));
+  // primer diámetro cuya capacidad cubre la carga, desde un índice mínimo
+  const pick = (cap, u, minIdx) => { for (let i = minIdx; i < cap.length; i++) if (cap[i] >= u && cap[i] > 0) return D[i]; return "más de 12\""; };
+  function calc() {
+    const u = AP.reduce((s, a, i) => s + a[1] * cnt[i], 0);
+    const wc = AP.some((a, i) => a[2] && cnt[i] > 0);
+    const minIdx = wc ? 3 : 0; // con inodoro, mínimo 3"
+    $("#uT").textContent = u + " UAD";
+    if (!u) { ["uR", "uB", "uB4", "uC"].forEach(id => $("#" + id).textContent = "-"); $("#uV").textContent = "Agrega aparatos o carga el ejemplo de clase."; return; }
+    const r = pick(RAMAL, u, minIdx);
+    $("#uR").textContent = r; $("#uB").textContent = pick(BAJ3, u, minIdx); $("#uB4").textContent = pick(BAJ4, u, minIdx);
+    $("#uC").textContent = pick(COL[$("#uS").value], u, minIdx);
+    let t = `${u} UAD. El ramal horizontal necesita ${r}`;
+    const idx = D.indexOf(r);
+    if (idx > 0) t += ` porque ${D[idx - 1]} solo admite ${RAMAL[idx - 1]} UAD`;
+    t += ".";
+    if (wc) t += " Hay inodoros, así que el mínimo absoluto ya es 3\".";
+    $("#uV").textContent = t;
+  }
+  calc();
+})();
+
+/* =========================================================
+   Bajante de lluvias: Q = 0.000278 i A
+   ========================================================= */
+(function () {
+  const D = ["2\"", "3\"", "4\"", "5\"", "6\"", "8\"", "10\"", "12\"", "15\""];
+  const VERT = [128.7, 329.3, 681.3, 1177.1, 2036.3, 4227.8, 7759.2, 12384.5, 20980.2];
+  const HOR = [[83.27, 208.2, 435.3, 624.5, 1302.0, 2702.5, 4962.2, 7922.0, 13421.6], [117.3, 299.0, 616.0, 885.7, 1843.3, 3822.8, 7021.2, 11203.6, 18985.6]];
+  ["lA", "lI"].forEach(id => $("#" + id).addEventListener("input", calc)); $("#lS").onchange = calc;
+  function calc() {
+    const A = +$("#lA").value, i = +$("#lI").value;
+    $("#olA").textContent = A + " m²"; $("#olI").textContent = i + " mm/h";
+    const Q = 0.000278 * i * A, Qm = Q * 60;
+    $("#lQ").textContent = f(Q, 2) + " L/s";
+    const bi = VERT.findIndex(c => c >= Qm), ci = HOR[+$("#lS").value].findIndex(c => c >= Qm);
+    $("#lB").textContent = bi < 0 ? "más de 15\"" : D[bi];
+    $("#lC").textContent = ci < 0 ? "más de 15\"" : D[ci];
+    let t = `Q = 0.000278 × ${i} × ${A} = ${f(Q, 2)} L/s = ${f(Qm, 0)} L/min.`;
+    if (bi >= 0) t += ` La bajante de ${D[bi]} lleva ${VERT[bi]} L/min` + (bi > 0 ? ` (la de ${D[bi - 1]} solo ${VERT[bi - 1]}).` : ".");
+    if (ci > bi) t += " El colector horizontal sale más grande que la bajante: en horizontal el agua no tiene la ayuda de la caída vertical.";
+    $("#lV").textContent = t;
+  }
+  calc();
+})();
+
+/* =========================================================
+   Rociadores: curvas densidad-área (NFPA 13)
+   ========================================================= */
+(function () {
+  const FT2 = 0.0929, K = 40.746; // m² por pie²; (mm/min) por (gpm/pie²)
+  // [nombre, [área1 pie², dens1], [área2, dens2], mangueras gpm, duración]
+  const RG = [
+    ["Leve", [1500, 0.10], [3000, 0.07], 100, "30"],
+    ["Ordinario 1", [1500, 0.15], [4000, 0.10], 250, "60 a 90"],
+    ["Ordinario 2", [1500, 0.20], [4000, 0.15], 250, "60 a 90"],
+    ["Extra 1", [2500, 0.30], [5000, 0.20], 500, "90 a 120"],
+    ["Extra 2", [2500, 0.40], [5000, 0.30], 500, "90 a 120"]
+  ];
+  const cols = ["#7cc79c", "#62c4e3", "#9eaaad", "#d9a548", "#ef6b5a"];
+  $("#rR").onchange = () => { clampA(); calc(); };
+  $("#rA").addEventListener("input", calc);
+  function clampA() {
+    const r = RG[+$("#rR").value];
+    $("#rA").min = Math.round(r[1][0] * FT2); $("#rA").max = Math.round(r[2][0] * FT2);
+    $("#rA").value = Math.round(r[1][0] * FT2);
+  }
+  function calc() {
+    const r = RG[+$("#rR").value];
+    const Am = +$("#rA").value, Af = Am / FT2;
+    const t = Math.min(1, Math.max(0, (Af - r[1][0]) / (r[2][0] - r[1][0])));
+    const dg = r[1][1] + (r[2][1] - r[1][1]) * t, dm = dg * K;
+    const Qr = dm * Am, Qm = r[3] * 3.785, durs = r[4].split(" a ").map(Number);
+    $("#orA").textContent = Am + " m² (" + f(Af, 0) + " pie²)";
+    $("#rD").textContent = f(dm, 1) + " mm/min";
+    $("#rQ").textContent = f(Qr / 60, 1) + " L/s";
+    $("#rM").textContent = f(Qm / 60, 1) + " L/s";
+    const V = durs.map(d => (Qr + Qm) * d / 1000);
+    $("#rV").textContent = V.map(x => f(x, 0)).join(" a ") + " m³";
+    $("#rTxt").innerHTML = `Densidad ${f(dm, 2)} L/min·m² × ${Am} m² = ${f(Qr, 0)} L/min de rociadores (unos ${Math.ceil(Am / 12.1)} rociadores de 12.1 m²). Más ${r[3]} gpm de mangueras = ${f(Qr + Qm, 0)} L/min durante ${r[4]} min. A más área de operación, la norma permite menos densidad.`;
+    chart(Af, dg);
+  }
+  function chart(Af, dg) {
+    const svg = $("#rChart"); svg.innerHTML = "";
+    const L = 46, B = 30, T = 10, R = 10, W = 420, H = 230;
+    const X = d => L + (W - L - R) * (d - 0.05) / 0.35, Y = a => H - B - (H - B - T) * (a - 1500) / 3500;
+    [0.1, 0.2, 0.3, 0.4].forEach(d => { mk(svg, "line", { x1: X(d), y1: T, x2: X(d), y2: H - B, stroke: "#293a43" }); mk(svg, "text", { x: X(d), y: H - B + 15, "font-size": 11, fill: "#9eaaad", "text-anchor": "middle" }, f(d * K, 1)); });
+    [1500, 3000, 5000].forEach(a => { mk(svg, "line", { x1: L, y1: Y(a), x2: W - R, y2: Y(a), stroke: "#293a43" }); mk(svg, "text", { x: L - 5, y: Y(a) + 4, "font-size": 11, fill: "#9eaaad", "text-anchor": "end" }, f(a * FT2, 0)); });
+    mk(svg, "text", { x: W - R, y: H - 3, "font-size": 11, fill: "#9eaaad", "text-anchor": "end" }, "densidad (mm/min)");
+    mk(svg, "text", { x: 2, y: T + 4, "font-size": 11, fill: "#9eaaad" }, "m²");
+    const sel = +$("#rR").value;
+    RG.forEach((r, i) => mk(svg, "line", { x1: X(r[1][1]), y1: Y(r[1][0]), x2: X(r[2][1]), y2: Y(r[2][0]), stroke: cols[i], "stroke-width": i === sel ? 4 : 2, opacity: i === sel ? 1 : .4 }));
+    mk(svg, "circle", { cx: X(dg), cy: Y(Af), r: 6, fill: "#e9e5db", stroke: "#0e171c", "stroke-width": 2 });
+  }
+  clampA(); calc();
+})();
+
+/* =========================================================
+   Caudal sanitario con factor de mayoración
+   ========================================================= */
+(function () {
+  const ids = ["sP", "sA", "sD", "sCR", "sO", "sI", "sF"];
+  ids.forEach(id => { $("#" + id).addEventListener("input", calc); $("#" + id).addEventListener("change", calc); });
+  const FF = {
+    h: (Pk) => 1 + 14 / (4 + Math.sqrt(Pk)),
+    b: (Pk) => 5 / Math.pow(Pk, 0.2),
+    f: (Pk) => 3.5 / Math.pow(Pk, 0.1),
+    la: (Pk, Q) => 3.53 / Math.pow(Q, 0.0914),
+    t: (Pk, Q) => 3.70 / Math.pow(Q, 0.0733)
+  };
+  function calc() {
+    const P = +$("#sP").value, A = +$("#sA").value, D = +$("#sD").value, CR = +$("#sCR").value, O = +$("#sO").value, inf = +$("#sI").value;
+    const m = $("#sF").value;
+    const Qdom = CR * D * P / 86400, Qmd = Qdom + O;
+    const Fc = FF[m](P / 1000, Qmd);
+    const F = Math.min(3.8, Math.max(1.4, Fc));
+    const QMH = F * Qmd, Qinf = inf * A, Qce = 0.2 * A;
+    const QDT = QMH + Qinf + Qce;
+    const li = (ok, txt) => `<li><i class="${ok === null ? "" : ok ? "ok" : "warn"}">${ok === null ? "=" : ok ? "✓" : "!"}</i><span>${txt}</span></li>`;
+    const nom = { h: "Harmon", b: "Babbit", f: "Flores", la: "Los Ángeles", t: "Tchobanoglous" }[m];
+    let h = "";
+    h += li(null, `Q<sub>Dom</sub> = ${CR} × ${D} × ${P} / 86 400 = <b class="num">${f(Qdom, 2)} L/s</b>`);
+    h += li(null, `Q<sub>md</sub> = ${f(Qdom, 2)} + ${f(O, 2)} = <b class="num">${f(Qmd, 2)} L/s</b>`);
+    h += li(Fc >= 1.4 && Fc <= 3.8, `F (${nom}${"hbf".includes(m) ? ", P = " + f(P / 1000, 2) + " miles" : ""}) = ${f(Fc, 3)}` + (F !== Fc ? `, fuera de 1.4 a 3.8; se usa ${F}` : ""));
+    h += li(null, `Q<sub>MH</sub> = ${f(F, 3)} × ${f(Qmd, 2)} = <b class="num">${f(QMH, 2)} L/s</b>`);
+    h += li(null, `Q<sub>inf</sub> = ${inf} × ${A} = ${f(Qinf, 2)} L/s; Q<sub>ce</sub> = 0.2 × ${A} = ${f(Qce, 2)} L/s`);
+    h += li(QDT >= 1.5, `Q<sub>DT</sub> = <b class="num">${f(QDT, 2)} L/s</b>` + (QDT < 1.5 ? ", menor que 1.5 L/s: se diseña con 1.5 L/s" : ""));
+    $("#sSteps").innerHTML = h;
+    chart(P);
+  }
+  function chart(P) {
+    const svg = $("#fChart"); svg.innerHTML = "";
+    const L = 40, B = 30, T = 10, R = 12, W = 420, H = 220;
+    const X = p => L + (W - L - R) * (Math.log10(p) - 3) / 3, Y = F => H - B - (H - B - T) * (F - 1) / 3;
+    [3, 4, 5, 6].forEach(e => { mk(svg, "line", { x1: X(10 ** e), y1: T, x2: X(10 ** e), y2: H - B, stroke: "#293a43" }); mk(svg, "text", { x: X(10 ** e), y: H - B + 15, "font-size": 11, fill: "#9eaaad", "text-anchor": "middle" }, ["1 mil", "10 mil", "100 mil", "1 millón"][e - 3]); });
+    [1.4, 2, 3, 3.8].forEach(F => { const lim = F === 1.4 || F === 3.8; mk(svg, "line", { x1: L, y1: Y(F), x2: W - R, y2: Y(F), stroke: lim ? "#6b5a3d" : "#293a43", "stroke-dasharray": lim ? "4 4" : "" }); mk(svg, "text", { x: L - 5, y: Y(F) + 4, "font-size": 11, fill: "#9eaaad", "text-anchor": "end" }, F); });
+    let d = ""; for (let i = 0; i <= 80; i++) { const p = 10 ** (3 + 3 * i / 80); d += (i ? "L" : "M") + X(p).toFixed(1) + " " + Y(1 + 14 / (4 + Math.sqrt(p / 1000))).toFixed(1); }
+    mk(svg, "path", { d, stroke: "#d9a548", "stroke-width": 2.5, fill: "none" });
+    mk(svg, "text", { x: X(3e5), y: Y(1.75) - 8, "font-size": 12, fill: "#d9a548" }, "Harmon");
+    const Pc = Math.min(1e6, Math.max(1e3, P));
+    mk(svg, "circle", { cx: X(Pc), cy: Y(1 + 14 / (4 + Math.sqrt(Pc / 1000))), r: 6, fill: "#e9e5db", stroke: "#15130f", "stroke-width": 2 });
+  }
+  calc();
+})();
+
+/* =========================================================
+   Confluencia: suma de picos contra pico conjunto
+   ========================================================= */
+(function () {
+  const harmon = Pk => Math.min(3.8, Math.max(1.4, 1 + 14 / (4 + Math.sqrt(Pk))));
+  const qmd = P => 0.85 * 130 * P / 86400;
+  ["cfP1", "cfP2"].forEach(id => $("#" + id).addEventListener("input", calc));
+  function calc() {
+    const P1 = +$("#cfP1").value, P2 = +$("#cfP2").value;
+    $("#ocfP1").textContent = P1 + " hab"; $("#ocfP2").textContent = P2 + " hab";
+    const F1 = harmon(P1 / 1000), F2 = harmon(P2 / 1000), F = harmon((P1 + P2) / 1000);
+    const sum = F1 * qmd(P1) + F2 * qmd(P2), J = F * qmd(P1 + P2);
+    $("#cfF1").textContent = F1.toFixed(2); $("#cfF2").textContent = F2.toFixed(2); $("#cfF").textContent = F.toFixed(2);
+    $("#cfSum").textContent = sum.toFixed(2) + " L/s"; $("#cfJ").textContent = J.toFixed(2) + " L/s";
+    const red = (1 - J / sum) * 100;
+    $("#cfTxt").innerHTML = red < 0.05
+      ? '<span class="warn">Sin reducción: con estas poblaciones F queda en el tope de 3.8 en las ramas y en la confluencia, y los picos se suman.</span>'
+      : `El pico conjunto es ${red.toFixed(1)} % menor que la suma de los picos de las ramas, porque F baja de ${Math.max(F1, F2).toFixed(2)} a ${F.toFixed(2)} al juntar las poblaciones.`;
+  }
+  calc();
+})();
+
+/* =========================================================
+   Método racional
+   ========================================================= */
+(function () {
+  ["raA", "raC", "raI"].forEach(id => $("#" + id).addEventListener("input", calc)); $("#raZ").onchange = calc;
+  function calc() {
+    const A = +$("#raA").value, C = +$("#raC").value, i = +$("#raI").value, z = $("#raZ").value;
+    $("#oraA").textContent = A + " ha"; $("#oraC").textContent = C; $("#oraI").textContent = i + " mm/h";
+    const Q = 2.78 * C * i * A;
+    $("#raQ").textContent = Q >= 1000 ? f(Q / 1000, 2) + " m³/s" : f(Q, 1) + " L/s";
+    // Tabla 16, solo tramos (no canales abiertos)
+    const T = A < 2 ? (z === "r" ? 3 : 5) : A <= 10 ? 5 : 10;
+    $("#raT").textContent = T + " años";
+    $("#raV").textContent = `Q = 2.78 × ${C} × ${i} × ${A} = ${f(Q, 1)} L/s. ` + (A < 2 ? `Tramo inicial de menos de 2 ha en zona ${z === "r" ? "residencial" : "comercial o industrial"}.` : A <= 10 ? "Área tributaria entre 2 y 10 ha." : "Área tributaria mayor de 10 ha.");
+  }
+  calc();
+})();
+
+/* =========================================================
+   Tubo parcialmente lleno (Manning)
+   ========================================================= */
+const qOf = (yd, D, n, S) => { const G = geo(yd, D); return G.A * Math.pow(G.R, 2 / 3) * Math.sqrt(S) / n; };
+// Q en m³/s, D en m, S en m/m. Devuelve null si el caudal no cabe a flujo libre.
+function manning(Q, D, S, n) {
+  if (Q > qOf(0.938, D, n, S)) return null;   // el caudal máximo ocurre cerca de y/D = 0.938
+  // bisección: q(y/D) es creciente entre 0 y 0.938
+  let a = 1e-6, b = 0.938;
+  for (let k = 0; k < 70; k++) { const m = (a + b) / 2; if (qOf(m, D, n, S) < Q) a = m; else b = m; }
+  const yd = (a + b) / 2, g = geo(yd, D), v = Q / g.A;
+  return { yd, y: yd * D, v, hv: v * v / (2 * 9.81), F: v / Math.sqrt(9.81 * g.A / g.T), tau: 9810 * g.R * S, Q0: 0.312 / n * Math.pow(D, 8 / 3) * Math.sqrt(S) };
+}
+
+(function () {
+  let tipo = "san";
+  seg($("#calcTubo .seg"), "tipo", v => { tipo = v; calc(); });
+  ["tD", "tS", "tQ"].forEach(id => $("#" + id).addEventListener("input", calc)); $("#tn").onchange = calc;
+  function calc() {
+    const D = +$("#tD").value / 1000, S = +$("#tS").value / 100, Q = +$("#tQ").value / 1000, n = +$("#tn").value;
+    $("#otD").textContent = f(D * 1000, 0) + " mm"; $("#otS").textContent = f(S * 100, 2) + " %"; $("#otQ").textContent = f(Q * 1000, 1) + " L/s";
+    const Q0 = 0.312 / n * Math.pow(D, 8 / 3) * Math.sqrt(S);
+    $("#tQ0").textContent = f(Q0 * 1000, 1) + " L/s";
+    const r = manning(Q, D, S, n), chk = $("#tChk");
+    if (!r) {
+      ["tyd", "tv", "ttau", "tF"].forEach(id => $("#" + id).textContent = "-");
+      chk.innerHTML = `<li><i class="bad">✗</i><span>El caudal supera la capacidad máxima del tubo (${f(qOf(0.938, D, n, S) * 1000, 1)} L/s). Aumenta el diámetro o la pendiente.</span></li>`;
+      draw(1, Q / Q0); return;
+    }
+    $("#tyd").textContent = f(r.yd * 100, 1) + " %"; $("#tv").textContent = f(r.v, 2) + " m/s"; $("#ttau").textContent = f(r.tau, 2) + " Pa"; $("#tF").textContent = f(r.F, 2);
+    const san = tipo === "san";
+    const ydMax = san ? 0.85 : 0.93, tauMin = san ? 1.0 : 2.0, Dmin = san ? 170 : 260;
+    const item = (ok, txt) => `<li><i class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"}</i><span>${txt}</span></li>`;
+    let h = "";
+    h += item(D * 1000 >= Dmin, `Diámetro ≥ ${Dmin} mm` + (san ? " (140 mm si la población es menor de 2500 hab)" : ""));
+    h += item(r.yd <= ydMax, `y/D = ${f(r.yd * 100, 1)} % ≤ ${ydMax * 100} %`);
+    h += item(r.tau >= tauMin, `τ = ρgRS = ${f(r.tau, 2)} Pa ≥ ${tauMin} Pa (autolimpieza)`);
+    h += item(r.v <= 5, `v = ${f(r.v, 2)} m/s ≤ 5 m/s`);
+    const crit = r.F >= 0.9 && r.F <= 1.1;
+    h += item(!crit, `Froude ${f(r.F, 2)} fuera de 0.9 a 1.1` + (crit ? "; flujo casi crítico, superficie inestable" : ""));
+    if (r.F > 1.1) h += `<li><i class="warn">!</i><span>Flujo supercrítico: cuida los pozos y los cambios de dirección (resaltos).</span></li>`;
+    chk.innerHTML = h;
+    draw(r.yd, Q / Q0);
+  }
+  // sección circular con la lámina + curvas adimensionales q/Q0 y v/V0 contra y/D
+  function draw(yd, qq) {
+    const svg = $("#tSec"); svg.innerHTML = "";
+    const cx = 90, cy = 105, r = 78, ydc = Math.min(yd, 1);
+    const yy = cy + r - 2 * r * ydc, hw = Math.sqrt(Math.max(0, r * r - (yy - cy) ** 2));
+    mk(svg, "path", { d: `M${cx - hw} ${yy} A${r} ${r} 0 ${ydc > 0.5 ? 1 : 0} 0 ${cx + hw} ${yy} Z`, fill: "#d9a548", opacity: .55 });
+    mk(svg, "circle", { cx, cy, r, fill: "none", stroke: "#e9e5db", "stroke-width": 4 });
+    mk(svg, "text", { x: cx, y: 204, "font-size": 12, fill: "#9eaaad", "text-anchor": "middle" }, "y/D = " + f(ydc * 100, 0) + " %");
+    const L = 200, R = 410, T = 14, B = 180;
+    const X = x => L + (R - L) * x / 1.2, Y = y => B - (B - T) * y;
+    [0, 0.5, 1].forEach(x => { mk(svg, "line", { x1: X(x), y1: T, x2: X(x), y2: B, stroke: "#293a43" }); mk(svg, "text", { x: X(x), y: B + 14, "font-size": 11, fill: "#9eaaad", "text-anchor": "middle" }, x); });
+    [0.5, 0.85, 0.93].forEach(y => mk(svg, "line", { x1: L, y1: Y(y), x2: R, y2: Y(y), stroke: y === 0.5 ? "#293a43" : "#6b5a3d", "stroke-dasharray": y === 0.5 ? "" : "3 4" }));
+    mk(svg, "text", { x: L - 4, y: Y(0.85) + 4, "font-size": 10, fill: "#9eaaad", "text-anchor": "end" }, "0.85");
+    mk(svg, "text", { x: L - 4, y: Y(0.93) - 2, "font-size": 10, fill: "#9eaaad", "text-anchor": "end" }, "0.93");
+    let dq = "", dv = "";
+    for (let i = 1; i <= 100; i++) {
+      const y = i / 100, G = geo(y, 1), A0 = Math.PI / 4;
+      const qr = G.A * Math.pow(G.R, 2 / 3) / (A0 * Math.pow(0.25, 2 / 3)), vr = Math.pow(G.R / 0.25, 2 / 3);
+      dq += (i > 1 ? "L" : "M") + X(qr).toFixed(1) + " " + Y(y).toFixed(1);
+      dv += (i > 1 ? "L" : "M") + X(vr).toFixed(1) + " " + Y(y).toFixed(1);
+    }
+    mk(svg, "path", { d: dq, stroke: "#62c4e3", "stroke-width": 2.5, fill: "none" });
+    mk(svg, "path", { d: dv, stroke: "#7cc79c", "stroke-width": 2.5, fill: "none", "stroke-dasharray": "6 4" });
+    mk(svg, "text", { x: X(0.18), y: Y(0.62), "font-size": 12, fill: "#62c4e3" }, "q/Q₀");
+    mk(svg, "text", { x: X(0.72), y: Y(0.28), "font-size": 12, fill: "#7cc79c" }, "v/V₀");
+    mk(svg, "text", { x: R, y: B + 28, "font-size": 11, fill: "#9eaaad", "text-anchor": "end" }, "relación con tubo lleno");
+    if (yd <= 1) mk(svg, "circle", { cx: X(qq), cy: Y(ydc), r: 5.5, fill: "#e9e5db", stroke: "#15130f", "stroke-width": 2 });
+  }
+  calc();
+})();
+
+/* =========================================================
+   Pérdida en pozo
+   ========================================================= */
+(function () {
+  ["pV", "pK"].forEach(id => $("#" + id).addEventListener("input", calc));
+  function calc() {
+    const v = +$("#pV").value, K = +$("#pK").value, hv = v * v / (2 * 9.81), hm = K * hv;
+    $("#opV").textContent = f(v, 2) + " m/s"; $("#opK").textContent = f(K, 2);
+    $("#pHv").textContent = f(hv * 100, 1) + " cm"; $("#pHm").textContent = f(hm * 100, 1) + " cm";
+    $("#pTxt").innerHTML = `h<sub>m</sub> = ${f(K, 2)} × ${f(v, 2)}² / (2 × 9.81) = ${f(hm, 3)} m. La batea de salida debería quedar al menos ${f(hm * 100, 1)} cm por debajo de la de entrada.` + (v > 5 ? ' <span class="bad">Con más de 5 m/s el pozo necesita disipación de energía.</span>' : "");
+  }
+  calc();
+})();
+
+/* =========================================================
+   Tramo y empate en pozo por línea de energía
+   ========================================================= */
+(function () {
+  const C = { ink: "#e9e5db", muted: "#9eaaad", sanit: "#d9a548", fria: "#62c4e3", surf: "#152129" };
+  const halo = { "paint-order": "stroke", stroke: C.surf, "stroke-width": 4, "stroke-linejoin": "round" };
+  // Diagrama vertical de cotas: d = { E1, L1, B1, E2, L2, B2, dE, dz }
+  function drawEmpate(svg, d) {
+    svg.innerHTML = "";
+    const zs = [d.E1, d.L1, d.B1, d.E2, d.L2, d.B2];
+    const zmax = Math.max(...zs) + 0.012, zmin = Math.min(...zs) - 0.012;
+    const Y = z => 320 - (z - zmin) / (zmax - zmin) * 270;
+    const xl0 = 20, xl1 = 185, xr0 = 275, xr1 = 440;
+    mk(svg, "rect", { x: 188, y: 34, width: 84, height: 296, fill: "#1b1914", stroke: "#6b5a3d", "stroke-width": 1.5 });
+    mk(svg, "text", { x: 230, y: 26, "font-size": 12, fill: C.muted, "text-anchor": "middle" }, "pozo");
+    mk(svg, "text", { x: xl0, y: 26, "font-size": 12, fill: C.muted }, "tubo que llega");
+    mk(svg, "text", { x: xr1, y: 26, "font-size": 12, fill: C.muted, "text-anchor": "end" }, "tubo que sale");
+    mk(svg, "rect", { x: xl0, y: Y(d.L1), width: xl1 - xl0, height: Math.max(1, Y(d.B1) - Y(d.L1)), fill: C.fria, opacity: .35 });
+    mk(svg, "rect", { x: xr0, y: Y(d.L2), width: xr1 - xr0, height: Math.max(1, Y(d.B2) - Y(d.L2)), fill: C.fria, opacity: .35 });
+    const ln = (xa, xb, z, col, w, da, t, an) => {
+      mk(svg, "line", { x1: xa, y1: Y(z), x2: xb, y2: Y(z), stroke: col, "stroke-width": w, "stroke-dasharray": da || "" });
+      mk(svg, "text", Object.assign({ x: an === "end" ? xb : xa, y: Y(z) - 6, "font-size": 12, fill: col, "text-anchor": an || "start" }, halo), t);
+    };
+    ln(xl0, xl1, d.E1, C.sanit, 1.8, "6 4", "E " + d.E1.toFixed(3));
+    ln(xl0, xl1, d.L1, C.fria, 1.5, "", "lámina " + d.L1.toFixed(3));
+    ln(xl0, xl1, d.B1, C.ink, 3, "", "batea " + d.B1.toFixed(3));
+    ln(xr0, xr1, d.E2, C.sanit, 1.8, "6 4", "E " + d.E2.toFixed(3), "end");
+    ln(xr0, xr1, d.L2, C.fria, 1.5, "", "lámina " + d.L2.toFixed(3), "end");
+    ln(xr0, xr1, d.B2, C.ink, 3, "", "batea " + d.B2.toFixed(3), "end");
+    const arrow = (x, za, zb, col, t) => {
+      mk(svg, "path", { d: `M${x} ${Y(za)} V${Y(zb)} M${x - 4} ${Y(zb) - 7} L${x} ${Y(zb)} L${x + 4} ${Y(zb) - 7}`, stroke: col, "stroke-width": 1.8, fill: "none" });
+      mk(svg, "text", { x: x + (x < 230 ? -6 : 6), y: (Y(za) + Y(zb)) / 2 + 4, "font-size": 11.5, fill: col, "text-anchor": x < 230 ? "end" : "start", "paint-order": "stroke", stroke: "#1b1914", "stroke-width": 4 }, t);
+    };
+    mk(svg, "line", { x1: xl1, y1: Y(d.E1), x2: 222, y2: Y(d.E1), stroke: C.sanit, "stroke-dasharray": "2 3" });
+    mk(svg, "line", { x1: 222, y1: Y(d.E2), x2: xr0, y2: Y(d.E2), stroke: C.sanit, "stroke-dasharray": "2 3" });
+    arrow(222, d.E1, d.E2, C.sanit, "ΔE " + d.dE.toFixed(3));
+    mk(svg, "line", { x1: xl1, y1: Y(d.B1), x2: 240, y2: Y(d.B1), stroke: C.ink, "stroke-dasharray": "2 3" });
+    mk(svg, "line", { x1: 240, y1: Y(d.B2), x2: xr0, y2: Y(d.B2), stroke: C.ink, "stroke-dasharray": "2 3" });
+    if (d.dz > 0.002) arrow(240, d.B1, d.B2, C.ink, "Δz " + d.dz.toFixed(3));
+  }
+
+  const ids = ["ejQ", "ejD", "ejS", "ejn", "ejB", "ejQ2", "ejS2", "ejK"];
+  ids.forEach(id => { $("#" + id).addEventListener("input", calc); $("#" + id).addEventListener("change", calc); });
+  const item = (ok, txt) => `<li><i class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"}</i><span>${txt}</span></li>`;
+  const setR = (id, t) => $("#" + id).textContent = t;
+  const clearEmpate = () => { ["ejE1", "ejdE", "ejE2", "ejL2", "ejB2", "ejdz"].forEach(id => setR(id, "-")); $("#ejEmpateCalc").innerHTML = ""; };
+  function calc() {
+    const Q = +$("#ejQ").value / 1000, D = +$("#ejD").value / 1000, S = +$("#ejS").value / 100, n = +$("#ejn").value;
+    const B1 = +$("#ejB").value, Q2 = +$("#ejQ2").value / 1000, S2 = +$("#ejS2").value / 100, K = +$("#ejK").value;
+    if (!(Q > 0 && D > 0 && S > 0 && Q2 > 0 && S2 > 0)) { $("#ejTxt").textContent = "Revisa los datos: caudales, diámetro y pendientes deben ser mayores que cero."; clearEmpate(); return; }
+    const r = manning(Q, D, S, n);
+    if (!r) {
+      ["ejyd", "ejy", "ejv", "ejhv", "ejF", "ejtau"].forEach(id => setR(id, "-"));
+      setR("ejQ0", (0.312 / n * Math.pow(D, 8 / 3) * Math.sqrt(S) * 1000).toFixed(1) + " L/s");
+      $("#ejChk").innerHTML = item(false, "El caudal no cabe en el tubo a flujo libre: aumenta el diámetro o la pendiente.");
+      $("#ejTxt").textContent = ""; clearEmpate(); return;
+    }
+    setR("ejyd", r.yd.toFixed(3)); setR("ejy", (r.y * 1000).toFixed(1) + " mm"); setR("ejv", r.v.toFixed(2) + " m/s");
+    setR("ejhv", r.hv.toFixed(3) + " m"); setR("ejF", r.F.toFixed(2)); setR("ejtau", r.tau.toFixed(2) + " Pa"); setR("ejQ0", (r.Q0 * 1000).toFixed(1) + " L/s");
+    // chequeos: art. 141 (τ), RAS 2016 D (v y τ para D ≥ 450), art. 151 (y/D), art. 140 (D), art. 142 (v máx)
+    const small = D * 1000 < 450, tauMin = small ? 1.0 : 1.5;
+    const crit = r.F >= 0.9 && r.F <= 1.1;
+    let h = "";
+    if (small) h += item(r.v >= 0.45, `v = ${r.v.toFixed(2)} m/s ≥ 0.45 m/s (D &lt; 450 mm)`);
+    h += item(r.tau >= tauMin, `τ = ${r.tau.toFixed(2)} Pa ≥ ${tauMin.toFixed(1)} Pa`);
+    h += item(r.yd <= 0.85, `y/D = ${r.yd.toFixed(3)} ≤ 0.85 (art. 151)`);
+    h += item(!crit || r.yd < 0.70, `Froude ${r.F.toFixed(2)}` + (crit ? " en la franja crítica 0.9 a 1.1" + (r.yd < 0.70 ? ", aceptable solo porque y/D < 0.70" : "") : " fuera de 0.9 a 1.1"));
+    h += item(D * 1000 >= 170, `D = ${(D * 1000).toFixed(0)} mm ≥ 170 mm (art. 140)`);
+    h += item(r.v <= 5, `v ≤ 5 m/s (art. 142)`);
+    $("#ejChk").innerHTML = h;
+
+    // empate: E sale = E llega − K v₂²/2g; luego se bajan v₂²/2g y y₂
+    const r2 = manning(Q2, D, S2, n);
+    if (!r2) { $("#ejTxt").innerHTML = '<span class="bad">El caudal de salida no cabe en el tubo con esa pendiente.</span>'; clearEmpate(); return; }
+    const E1 = B1 + r.y + r.hv, L1 = B1 + r.y;
+    const dE = K * r2.hv, E2 = E1 - dE, L2 = E2 - r2.hv, B2 = L2 - r2.y, dz = B1 - B2;
+    setR("ejE1", E1.toFixed(3)); setR("ejdE", dE.toFixed(3) + " m"); setR("ejE2", E2.toFixed(3));
+    setR("ejL2", L2.toFixed(3)); setR("ejB2", B2.toFixed(3)); setR("ejdz", dz.toFixed(3) + " m");
+    drawEmpate($("#ejEmpateCalc"), { E1, L1, B1, E2, L2, B2, dE, dz });
+    let t = `ΔE = ${K} × ${r2.v.toFixed(2)}² / (2 × 9.81) = ${dE.toFixed(3)} m, con la velocidad del tubo que sale. `;
+    if (dz > 0.75) t += `<span class="bad">Δz = ${dz.toFixed(3)} m supera 0.75 m: se requiere cámara de caída (art. 155).</span>`;
+    else if (dz < 0) t += `<span class="warn">La batea de salida quedaría por encima de la de llegada; en la práctica se baja al menos hasta igualarla.</span>`;
+    else t += `<span class="ok">Δz = ${dz.toFixed(3)} m ≤ 0.75 m: no requiere cámara de caída (art. 155).</span>`;
+    $("#ejTxt").innerHTML = t;
+  }
+  calc();
+})();
+
+/* =========================================================
+   Sumidero de ventana (HEC-22, SI)
+   ========================================================= */
+(function () {
+  ["vQ", "vSL", "vSx", "vL", "vn"].forEach(id => $("#" + id).addEventListener("input", calc));
+  function calc() {
+    const Q = +$("#vQ").value, SL = +$("#vSL").value, Sx = +$("#vSx").value, L = +$("#vL").value, n = +$("#vn").value;
+    $("#ovQ").textContent = f(Q, 3) + " m³/s"; $("#ovSL").textContent = f(SL * 100, 1) + " %"; $("#ovSx").textContent = f(Sx * 100, 1) + " %"; $("#ovL").textContent = f(L, 1) + " m"; $("#ovn").textContent = n;
+    const LT = 0.817 * Math.pow(Q, 0.42) * Math.pow(SL, 0.3) * Math.pow(1 / (n * Sx), 0.6);
+    const E = L >= LT ? 1 : 1 - Math.pow(1 - L / LT, 1.8);
+    $("#vLT").textContent = f(LT, 2) + " m"; $("#vE").textContent = f(E * 100, 0) + " %"; $("#vQi").textContent = f(E * Q * 1000, 1) + " L/s";
+    $("#vTxt").textContent = L >= LT
+      ? `La ventana de ${f(L, 1)} m es más larga que L_T: capta todo el caudal.`
+      : `Pasan sin captar ${f((1 - E) * Q * 1000, 1)} L/s, que siguen al siguiente sumidero. L_T crece con S_L: en calles empinadas el agua corre más rápido y la ventana debe ser más larga.`;
+  }
+  calc();
+})();
+
+/* =========================================================
+   KaTeX: renderiza las fórmulas cuando la librería termina de cargar
+   ========================================================= */
+window.addEventListener("load", () => {
+  if (window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false });
+});
+</script>
+</body>
+</html>
