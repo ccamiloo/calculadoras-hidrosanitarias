@@ -54,12 +54,14 @@ strong{font-weight:600}
 
 /* ============ Fondo: curvas de elementos hidráulicos del tubo circular ============
    Se calculan en JS con las mismas fórmulas de la calculadora del tramo. */
-.bgcurves{position:fixed; right:-1vw; top:0; height:100vh; width:auto; aspect-ratio:1/1; pointer-events:none; z-index:0; opacity:.2; transition:opacity .8s}
+.bgcurves{position:fixed; right:0; top:0; height:100vh; width:auto; aspect-ratio:1/1; pointer-events:none; z-index:0; opacity:0; transition:opacity .8s}
 body.lejos .bgcurves{opacity:.06}
-@media (max-width:700px){ .bgcurves{opacity:.11} body.lejos .bgcurves{opacity:.05} }
-.bgcurves .draw{stroke-dasharray:var(--len); stroke-dashoffset:var(--len); animation:draw 2.8s ease-out .2s forwards}
-.bgcurves .draw.d2{animation-delay:1.1s}
+@media (max-width:700px){ body.lejos .bgcurves{opacity:.045} }
+.draw{stroke-dasharray:var(--len); stroke-dashoffset:var(--len); animation:draw 2.6s ease-out .2s forwards}
+.draw.d2{animation-delay:1s}
+.fade{opacity:0; animation:fade .6s ease-out 2.8s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
 main, .rail, .topbar{position:relative; z-index:1}
 
 /* ============ Navegación ============ */
@@ -78,18 +80,22 @@ main, .rail, .topbar{position:relative; z-index:1}
 
 .topbar{position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px; background:rgba(14,23,28,.96); border-bottom:1px solid var(--line); backdrop-filter:blur(6px)}
 .topbar b{font-family:var(--ui); font-weight:650; font-size:1rem}
-.btn{font-family:var(--ui); font-weight:650; font-size:.98rem; min-height:44px; padding:0 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surf2); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-decoration:none}
+.btn{font-family:var(--ui); font-weight:650; font-size:.98rem; min-height:44px; padding:0 16px; border-radius:4px; border:1.5px solid var(--line); background:var(--surf2); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-decoration:none}
 .btn:hover{border-color:var(--muted)}
 .sheet{position:fixed; inset:0; z-index:20; background:rgba(4,8,10,.72); display:none}
 .sheet.open{display:block}
-.sheet .panel{position:absolute; left:0; right:0; bottom:0; max-height:86vh; overflow:auto; background:var(--bg); border-top:1px solid var(--line); border-radius:20px 20px 0 0; padding:16px 20px 28px}
+.sheet .panel{position:absolute; left:0; right:0; bottom:0; max-height:86vh; overflow:auto; background:var(--bg); border-top:1px solid var(--line); border-radius:10px 10px 0 0; padding:16px 20px 28px}
 .sheet .panel .close{float:right}
 .sheet .subsuelo-nav{margin:0 -20px; padding:2px 20px 10px}
 .sheet .ground{margin:14px -20px 2px}
 
 /* ============ Layout ============ */
 main{padding:0 16px 80px}
-.hero{padding:34px 0 10px; max-width:860px}
+.hero{padding:34px 0 10px; max-width:1240px; display:grid; gap:10px}
+.hero > *{min-width:0}
+.herofig{margin:8px 0 0}
+.herofig svg{display:block; width:100%; height:auto}
+.herofig figcaption{color:var(--muted); font-size:.95rem; max-width:56ch; margin-top:6px}
 .hero h1{font-size:clamp(2.2rem,6.4vw,4rem); font-weight:800; letter-spacing:-.03em; line-height:1.02; max-width:13ch}
 .hero .lede{font-size:1.14rem; max-width:56ch; margin-top:14px}
 .indice{display:grid; gap:18px; margin:22px 0 6px}
@@ -110,6 +116,7 @@ main{padding:0 16px 80px}
   .rail{display:block}
   .topbar{display:none}
   .indice{display:none}
+  .hero{grid-template-columns:minmax(0,1fr) minmax(380px,540px); gap:48px; align-items:center; padding-top:48px}
   main{margin-left:268px; padding:0 clamp(28px,4vw,60px) 100px}
   .subsuelo{margin:0 calc(-1 * clamp(28px,4vw,60px)); padding:0 clamp(28px,4vw,60px) 10px}
   .subsuelo::before{margin:0 calc(-1 * clamp(28px,4vw,60px))}
@@ -120,7 +127,8 @@ main{padding:0 16px 80px}
 }
 
 /* ============ Calculadoras ============ */
-.lamina{background:var(--surf); border:1px solid var(--line); border-top:3px solid var(--red, var(--line)); border-radius:16px; padding:16px 16px 18px; margin:0 0 16px}
+.lamina{background:var(--surf); border:1px solid var(--line); border-radius:4px; padding:16px 16px 0; margin:0 0 16px; box-shadow:inset 0 0 0 4px var(--surf), inset 0 0 0 5px rgba(41,58,67,.7)}
+.lamina::after{content:attr(data-cajetin); display:flex; align-items:center; min-height:34px; margin:16px -16px 0; padding:4px 16px; border-top:1px solid var(--line); font-family:var(--ui); font-size:.84rem; color:var(--red, var(--muted)); background:linear-gradient(90deg, rgba(255,255,255,.025), transparent)}
 .lamina > h4:first-child{margin-top:0}
 .hint{color:var(--muted); font-size:.94rem; margin:.15rem 0 .7rem}
 .ctl{display:grid; gap:4px; margin:10px 0}
@@ -128,9 +136,10 @@ main{padding:0 16px 80px}
 .ctl label output{color:var(--red, var(--fria)); font-variant-numeric:tabular-nums; font-weight:650}
 input[type=range]{width:100%; accent-color:var(--red, var(--fria)); min-height:32px}
 select, input[type=number]{font:inherit; font-family:var(--ui); font-size:1rem; background:var(--bg); color:var(--ink); border:1.5px solid var(--line); border-radius:10px; min-height:44px; padding:0 10px; width:100%}
-.seg{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0}
-.seg button{font-family:var(--ui); font-size:.94rem; min-height:44px; padding:0 14px; border-radius:999px; border:1.5px solid var(--line); background:transparent; color:var(--muted); cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--surf2); color:var(--ink); border-color:var(--red, var(--fria))}
+.seg{display:flex; flex-wrap:wrap; margin:10px 0; border:1px solid var(--line); border-radius:4px; overflow:hidden}
+.seg button{flex:1 1 auto; font-family:var(--ui); font-size:.94rem; min-height:44px; padding:0 12px; border:0; border-right:1px solid var(--line); border-bottom:3px solid transparent; background:transparent; color:var(--muted); cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--surf2); color:var(--ink); border-bottom-color:var(--red, var(--fria))}
 .grid2{display:grid; grid-template-columns:1fr 1fr; gap:0 10px}
 .readout{margin:12px 0; border-top:1px solid var(--line)}
 .readout div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:7px 2px; border-bottom:1px solid var(--line)}
@@ -153,7 +162,7 @@ svg text{font-family:var(--ui)}
 .fx .nm{font-size:.97rem; line-height:1.3}
 .fx .nm small{display:block; color:var(--muted); font-family:var(--ui); font-size:.82rem}
 .step{display:flex; align-items:center; gap:4px}
-.step button{width:44px; height:44px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font-size:1.3rem; font-family:var(--ui); cursor:pointer}
+.step button{width:44px; height:44px; border-radius:4px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font-size:1.3rem; font-family:var(--ui); cursor:pointer}
 .step output{min-width:2.2ch; text-align:center; font-family:var(--ui); font-variant-numeric:tabular-nums; font-weight:650}
 
 /* ============ Columna de referencia: fórmulas y tablas ============
@@ -165,7 +174,7 @@ details.ref > summary::-webkit-details-marker{display:none}
 details.ref > summary::after{content:""; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); margin-top:-4px; transition:transform .2s}
 details.ref[open] > summary::after{transform:rotate(-135deg); margin-top:4px}
 .fuente{color:var(--muted); font-size:.9rem}
-.tw{overflow-x:auto; margin:10px 0 16px; border:1px solid var(--line); border-radius:12px; background:rgba(14,23,28,.7)}
+.tw{overflow-x:auto; margin:10px 0 16px; border:1px solid var(--line); border-radius:4px; background:rgba(14,23,28,.7)}
 .tw.largo{max-height:420px; overflow-y:auto}
 table{border-collapse:collapse; width:100%; font-size:.94rem}
 th,td{padding:7px 10px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top}
@@ -173,7 +182,8 @@ th{font-family:var(--ui); font-weight:650; background:var(--surf2); position:sti
 td.n, th.n{text-align:right; font-variant-numeric:tabular-nums; font-family:var(--ui)}
 tr:last-child td{border-bottom:0}
 td.fix{color:var(--sanit)}
-.ojo{border-left:4px solid var(--fuego); background:rgba(239,107,90,.07); padding:8px 14px; border-radius:0 12px 12px 0; margin:14px 0; max-width:70ch}
+.ojo{border:1px dashed rgba(239,107,90,.7); background:rgba(239,107,90,.05); padding:8px 14px; border-radius:4px; margin:14px 0; max-width:70ch}
+.ojo strong{color:#f3907f}
 .ojo p{margin:.25rem 0}
 
 footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
@@ -229,8 +239,14 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
 <main>
 
 <section id="inicio" class="hero">
-  <h1>Calculadoras hidrosanitarias</h1>
-  <p class="lede">Trece calculadoras de redes internas (NTC 1500:2023) y alcantarillado (Resolución 0330 de 2017). Al lado de cada una están las fórmulas que resuelve y las tablas de la norma que consulta por dentro, para que puedas repetir el cálculo a mano.</p>
+  <div>
+    <h1>De la llave al colector</h1>
+    <p class="lede">Trece calculadoras de redes internas (NTC 1500:2023) y alcantarillado (Resolución 0330 de 2017). Al lado de cada una están las fórmulas que resuelve y las tablas de la norma que consulta por dentro, para que puedas repetir el cálculo a mano.</p>
+  </div>
+  <figure class="herofig">
+    <svg id="heroChart" viewBox="0 0 540 430" role="img" aria-label="Curvas de elementos hidráulicos del tubo circular: caudal y velocidad relativos a tubo lleno contra y/D, con sus máximos"></svg>
+    <figcaption>El tubo circular lleva su caudal máximo antes de llenarse: cerca de la clave el perímetro mojado crece más rápido que el área y el radio hidráulico cae. Es la misma geometría que resuelve la calculadora del tubo parcialmente lleno.</figcaption>
+  </figure>
   <div class="indice" id="indice"></div>
 </section>
 
@@ -1044,35 +1060,75 @@ abrirRefs(); ancho.addEventListener("change", abrirRefs);
    Fondo: curvas q/Q0 y v/V0 contra y/D de la sección circular.
    Es la gráfica de elementos hidráulicos del curso, calculada con Manning.
    ========================================================= */
-(function () {
-  const svg = $("#bg");
-  const X = x => 120 + 760 * x / 1.2, Y = y => 900 - 800 * y;
-  const ink = "#e9e5db";
-  // ejes y líneas guía de y/D máximo (0.85 sanitario, 0.93 pluvial)
-  mk(svg, "path", { d: `M${X(0)} ${Y(0)} H${X(1.2)} M${X(0)} ${Y(0)} V${Y(1)}`, stroke: ink, "stroke-width": 2, fill: "none" });
-  [0.85, 0.93].forEach(y => {
-    mk(svg, "line", { x1: X(0), y1: Y(y), x2: X(1.2), y2: Y(y), stroke: "#d9a548", "stroke-width": 1.5, "stroke-dasharray": "8 10" });
-    mk(svg, "text", { x: X(0) - 14, y: Y(y) + 6, "font-size": 20, fill: "#d9a548", "text-anchor": "end" }, y);
-  });
-  mk(svg, "text", { x: X(1.2), y: Y(0) + 34, "font-size": 20, fill: ink, "text-anchor": "end" }, "relación con tubo lleno");
-  mk(svg, "text", { x: X(0) - 14, y: Y(1) + 6, "font-size": 20, fill: ink, "text-anchor": "end" }, "y/D");
-  let dq = "", dv = "";
-  for (let i = 1; i <= 200; i++) {
-    const y = i / 200, G = geo(y, 1), A0 = Math.PI / 4;
-    const qr = G.A * Math.pow(G.R, 2 / 3) / (A0 * Math.pow(0.25, 2 / 3)), vr = Math.pow(G.R / 0.25, 2 / 3);
-    dq += (i > 1 ? "L" : "M") + X(qr).toFixed(1) + " " + Y(y).toFixed(1);
-    dv += (i > 1 ? "L" : "M") + X(vr).toFixed(1) + " " + Y(y).toFixed(1);
+// Puntos (q/Q0, v/V0) para y/D de 0 a 1: dependen solo de la geometría, no de D, n ni S
+function elementos(N) {
+  const pts = [], A0 = Math.PI / 4;
+  for (let i = 1; i <= N; i++) {
+    const y = i / N, G = geo(y, 1);
+    pts.push({ y, q: G.A * Math.pow(G.R, 2 / 3) / (A0 * Math.pow(0.25, 2 / 3)), v: Math.pow(G.R / 0.25, 2 / 3) });
   }
-  // el trazo se "dibuja" una vez al cargar: dasharray y dashoffset iguales a la longitud medida de la curva
-  [[dq, "#62c4e3", 5, "draw"], [dv, "#7cc79c", 4, "draw d2"]].forEach(([d, c, w, cl]) => {
-    const p = mk(svg, "path", { d, stroke: c, "stroke-width": w, fill: "none", class: cl });
+  return pts;
+}
+const linea = (pts, X, Y, k) => pts.map((p, i) => (i ? "L" : "M") + X(p[k]).toFixed(1) + " " + Y(p.y).toFixed(1)).join("");
+
+// Gráfica protagonista del inicio, con los máximos de caudal y velocidad señalados
+(function () {
+  const svg = $("#heroChart"), pts = elementos(400);
+  const L = 58, R = 520, T = 16, B = 380;
+  const X = x => L + (R - L) * x / 1.2, Y = y => B - (B - T) * y;
+  const ink = "#e9e5db", mut = "#9eaaad", grid = "#22323a";
+  for (let k = 0; k <= 6; k++) {
+    const x = k * 0.2;
+    mk(svg, "line", { x1: X(x), y1: T, x2: X(x), y2: B, stroke: grid });
+    mk(svg, "text", { x: X(x), y: B + 20, "font-size": 13, fill: mut, "text-anchor": "middle" }, f(x, 1));
+  }
+  for (let k = 0; k <= 5; k++) {
+    const y = k * 0.2;
+    mk(svg, "line", { x1: L, y1: Y(y), x2: R, y2: Y(y), stroke: grid });
+    mk(svg, "text", { x: L - 8, y: Y(y) + 4, "font-size": 13, fill: mut, "text-anchor": "end" }, f(y, 1));
+  }
+  mk(svg, "text", { x: R, y: B + 42, "font-size": 13, fill: mut, "text-anchor": "end" }, "relación con tubo lleno");
+  mk(svg, "text", { x: L - 8, y: T - 2, "font-size": 13, fill: mut, "text-anchor": "end" }, "y/D");
+  // límites de y/D del art. 151
+  [[0.85, "y/D máx. sanitario"], [0.93, "y/D máx. pluvial"]].forEach(([y, t]) => {
+    mk(svg, "line", { x1: L, y1: Y(y), x2: R, y2: Y(y), stroke: "#d9a548", "stroke-dasharray": "5 6", opacity: .8 });
+    mk(svg, "text", { x: L + 6, y: Y(y) + (y === 0.85 ? 16 : -6), "font-size": 12.5, fill: "#d9a548" }, `${t} ${y}`);
+  });
+  // el trazo se "dibuja" una vez al cargar: dasharray y dashoffset iguales a la longitud medida
+  [["q", "#62c4e3", 3.5, "draw"], ["v", "#7cc79c", 3, "draw d2"]].forEach(([k, c, w, cl]) => {
+    const p = mk(svg, "path", { d: linea(pts, X, Y, k), stroke: c, "stroke-width": w, fill: "none", class: cl, "stroke-linecap": "round" });
     p.style.setProperty("--len", Math.ceil(p.getTotalLength()));
   });
-  mk(svg, "text", { x: X(0.55), y: Y(0.58), "font-size": 26, fill: "#62c4e3" }, "q/Q₀");
-  mk(svg, "text", { x: X(1.03), y: Y(0.4), "font-size": 26, fill: "#7cc79c" }, "v/V₀");
-  // el fondo se luce en el inicio y se calma detrás de las calculadoras
-  new IntersectionObserver(es => es.forEach(e => document.body.classList.toggle("lejos", !e.isIntersecting)), { threshold: 0.15 }).observe($("#inicio"));
+  // máximos encontrados numéricamente sobre la curva
+  const qmax = pts.reduce((a, b) => b.q > a.q ? b : a), vmax = pts.reduce((a, b) => b.v > a.v ? b : a);
+  const g = mk(svg, "g", { class: "fade" });
+  const halo = { "paint-order": "stroke", stroke: "#0e171c", "stroke-width": 5 };
+  mk(g, "circle", { cx: X(qmax.q), cy: Y(qmax.y), r: 6, fill: "#62c4e3", stroke: "#0e171c", "stroke-width": 2 });
+  mk(g, "text", Object.assign({ x: X(qmax.q) - 10, y: Y(qmax.y) - 12, "font-size": 13.5, fill: "#62c4e3", "text-anchor": "end" }, halo), `Q máx: ${f(qmax.q, 2)} Q₀ con y/D = ${f(qmax.y, 2)}`);
+  mk(g, "circle", { cx: X(vmax.v), cy: Y(vmax.y), r: 6, fill: "#7cc79c", stroke: "#0e171c", "stroke-width": 2 });
+  mk(g, "text", Object.assign({ x: X(vmax.v) - 12, y: Y(vmax.y) + 22, "font-size": 13.5, fill: "#7cc79c", "text-anchor": "end" }, halo), `v máx: ${f(vmax.v, 2)} V₀ con y/D = ${f(vmax.y, 2)}`);
+  mk(g, "text", Object.assign({ x: X(0.42), y: Y(0.3), "font-size": 16, fill: "#62c4e3" }, halo), "q/Q₀");
+  mk(g, "text", Object.assign({ x: X(0.86), y: Y(0.2), "font-size": 16, fill: "#7cc79c" }, halo), "v/V₀");
 })();
+
+// Fondo de las calculadoras: la misma gráfica, muy tenue y sin rótulos
+(function () {
+  const svg = $("#bg"), pts = elementos(200);
+  const X = x => 120 + 760 * x / 1.2, Y = y => 900 - 800 * y;
+  mk(svg, "path", { d: `M${X(0)} ${Y(0)} H${X(1.2)} M${X(0)} ${Y(0)} V${Y(1)}`, stroke: "#e9e5db", "stroke-width": 2, fill: "none" });
+  [0.85, 0.93].forEach(y => mk(svg, "line", { x1: X(0), y1: Y(y), x2: X(1.2), y2: Y(y), stroke: "#d9a548", "stroke-width": 1.5, "stroke-dasharray": "8 10" }));
+  mk(svg, "path", { d: linea(pts, X, Y, "q"), stroke: "#62c4e3", "stroke-width": 5, fill: "none" });
+  mk(svg, "path", { d: linea(pts, X, Y, "v"), stroke: "#7cc79c", "stroke-width": 4, fill: "none" });
+  // aparece cuando el inicio sale de la pantalla
+  new IntersectionObserver(es => es.forEach(e => document.body.classList.toggle("lejos", !e.isIntersecting)), { threshold: 0.1 }).observe($("#inicio"));
+})();
+
+// Cajetín de cada lámina: la red y la norma que aplica, como en el rótulo de un plano
+const CAJETIN = { presion: "Red de suministro, NTC 1500:2023", hunter: "Red de suministro, NTC 1500:2023", diametro: "Red de suministro, NTC 1500:2023",
+  uad: "Red sanitaria interna, NTC 1500:2023", cubierta: "Red pluvial interna, NTC 1500:2023", rociadores: "Red contra incendio, NFPA 13",
+  sanitario: "Alcantarillado sanitario, Res. 0330 de 2017", confluencia: "Alcantarillado sanitario, Res. 0330 de 2017", racional: "Alcantarillado pluvial, Res. 0330 de 2017",
+  tubo: "Alcantarillado, Res. 0330 de 2017", pozo: "Pozos de inspección, Res. 0330 de 2017", empate: "Pozos de inspección, Res. 0330 de 2017", ventana: "Sumideros, HEC-22" };
+for (const id in CAJETIN) $$(`#${id} .lamina`).forEach(l => l.dataset.cajetin = CAJETIN[id]);
 
 /* =========================================================
    Presión estática por piso
