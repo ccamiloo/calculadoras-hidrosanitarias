@@ -1101,7 +1101,7 @@ const linea = (pts, X, Y, k) => pts.map((p, i) => (i ? "L" : "M") + X(p[k]).toFi
   mk(svg, "text", { x: R, y: B + 46, "font-size": 16, fill: mut, "text-anchor": "end" }, "relación con tubo lleno");
   mk(svg, "text", { x: L - 8, y: T - 2, "font-size": 16, fill: mut, "text-anchor": "end" }, "y/D");
   // límites de y/D del art. 151
-  [[0.85, "y/D máx. sanitario"], [0.93, "y/D máx. pluvial"]].forEach(([y, t]) => {
+  [[0.85, "máx. sanitario"], [0.93, "máx. pluvial"]].forEach(([y, t]) => {
     mk(svg, "line", { x1: L, y1: Y(y), x2: R, y2: Y(y), stroke: "#d9a548", "stroke-dasharray": "5 6", opacity: .8 });
     mk(svg, "text", { x: L + 6, y: Y(y) + (y === 0.85 ? 20 : -7), "font-size": 16, fill: "#d9a548" }, `${t} ${y}`);
   });
@@ -1115,9 +1115,9 @@ const linea = (pts, X, Y, k) => pts.map((p, i) => (i ? "L" : "M") + X(p[k]).toFi
   const g = mk(svg, "g", { class: "fade" });
   const halo = { "paint-order": "stroke", stroke: "#0e171c", "stroke-width": 5 };
   mk(g, "circle", { cx: X(qmax.q), cy: Y(qmax.y), r: 6, fill: "#62c4e3", stroke: "#0e171c", "stroke-width": 2 });
-  mk(g, "text", Object.assign({ x: X(qmax.q) - 10, y: Y(qmax.y) - 12, "font-size": 17, fill: "#62c4e3", "text-anchor": "end" }, halo), `Q máx: ${f(qmax.q, 2)} Q₀ con y/D = ${f(qmax.y, 2)}`);
+  mk(g, "text", Object.assign({ x: X(qmax.q) - 10, y: Y(qmax.y) - 12, "font-size": 17, fill: "#62c4e3", "text-anchor": "end" }, halo), `Q máx: ${f(qmax.q, 2)} Q₀, y/D ${f(qmax.y, 2)}`);
   mk(g, "circle", { cx: X(vmax.v), cy: Y(vmax.y), r: 6, fill: "#7cc79c", stroke: "#0e171c", "stroke-width": 2 });
-  mk(g, "text", Object.assign({ x: X(vmax.v) - 12, y: Y(vmax.y) + 22, "font-size": 17, fill: "#7cc79c", "text-anchor": "end" }, halo), `v máx: ${f(vmax.v, 2)} V₀ con y/D = ${f(vmax.y, 2)}`);
+  mk(g, "text", Object.assign({ x: X(vmax.v) - 12, y: Y(vmax.y) + 22, "font-size": 17, fill: "#7cc79c", "text-anchor": "end" }, halo), `v máx: ${f(vmax.v, 2)} V₀, y/D ${f(vmax.y, 2)}`);
   mk(g, "text", Object.assign({ x: X(0.42), y: Y(0.3), "font-size": 21, fill: "#62c4e3" }, halo), "q/Q₀");
   mk(g, "text", Object.assign({ x: X(0.86), y: Y(0.2), "font-size": 21, fill: "#7cc79c" }, halo), "v/V₀");
 })();
