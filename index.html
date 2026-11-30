@@ -291,8 +291,11 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
           <li>Tanque alto: altura del edificio \(N H\) más la lámina del tanque.</li>
           <li>Hidroneumático: entre \(0.704\,P_{min}\) y \(0.704\,P_{max}\), con las presiones en psi.</li>
         </ul>
-        \[\Delta P = \gamma\,\Delta z \;\Rightarrow\; 9.8\ \text{kPa por metro} \approx 1\ \text{m.c.a. por metro}\]
-        \[1\ \text{psi} = 0.704\ \text{m.c.a.}, \quad 1\ \text{m.c.a.} = 9.81\ \text{kPa}, \quad 100\ \text{kPa} \approx 10.2\ \text{m.c.a.} \approx 14.5\ \text{psi}\]
+        \[\Delta P = \gamma\,\Delta z\]
+        <p>es decir, 9.8 kPa por metro de altura, aproximadamente 1 m.c.a. por metro.</p>
+        \[1\ \text{psi} = 0.704\ \text{m.c.a.}\]
+        \[1\ \text{m.c.a.} = 9.81\ \text{kPa}\]
+        \[100\ \text{kPa} \approx 10.2\ \text{m.c.a.} \approx 14.5\ \text{psi}\]
       </details>
       <details class="ref"><summary>Tablas</summary>
         <h4>Límites de presión</h4>
@@ -460,7 +463,8 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
           <li>Una bajante se puede reducir hacia arriba, pero nunca a menos de la mitad del diámetro de su base.</li>
         </ul>
         <p>Ejemplo de clase: 4 inodoros con fluxómetro, 4 orinales, 8 lavamanos y 2 lavatraperos.</p>
-        \[4(4) + 4(4) + 8(1) + 2(2) = 44\ \text{UAD} \;\Rightarrow\; 3"\ \text{admite}\ 20,\ 4"\ \text{admite}\ 160 \;\Rightarrow\; 4"\]
+        \[4(4) + 4(4) + 8(1) + 2(2) = 44\ \text{UAD}\]
+        <p>Un ramal de 3" admite 20 UAD (no alcanza) y uno de 4" admite 160, así que el ramal es de 4".</p>
       </details>
       <details class="ref"><summary>Tablas</summary>
         <h4>UAD por aparato</h4>
@@ -571,7 +575,8 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
     </div>
     <div class="refcol">
       <details class="ref"><summary>Fórmulas</summary>
-        \[1\ \frac{\text{mm}}{\text{min}} = 1\ \frac{\text{L}}{\text{m}^2\,\text{min}}, \qquad 1\ \frac{\text{gpm}}{\text{pie}^2} = \frac{3.785\ \text{L}}{0.0929\ \text{m}^2\,\text{min}} = 40.75\ \frac{\text{mm}}{\text{min}}\]
+        \[1\ \frac{\text{mm}}{\text{min}} = 1\ \frac{\text{L}}{\text{m}^2\,\text{min}}\]
+        \[1\ \frac{\text{gpm}}{\text{pie}^2} = \frac{3.785\ \text{L}}{0.0929\ \text{m}^2\,\text{min}} = 40.75\ \frac{\text{mm}}{\text{min}}\]
         <p>Cada curva densidad-área es una recta entre sus dos extremos, así que la densidad se interpola linealmente con el área:</p>
         \[\rho_d = \rho_1 + (\rho_2-\rho_1)\,\frac{A-A_1}{A_2-A_1}\]
         \[Q_r = \rho_d\,A, \qquad V = (Q_r + Q_m)\,t\]
@@ -632,9 +637,11 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
         \[Q_{MH} = F\, Q_{md}, \qquad 1.4 \le F \le 3.8\]
         \[Q_{DT} = Q_{MH} + Q_{inf} + Q_{ce} \ \ge\ 1.5\ \text{L/s}\]
         <h4>Factor de mayoración</h4>
-        \[\text{Harmon: } F = 1 + \frac{14}{4+\sqrt{P}} \qquad \text{Babbit: } F = \frac{5}{P^{0.2}} \qquad \text{Flores: } F = \frac{3.5}{P^{0.1}}\]
+        \[\text{Harmon: } F = 1 + \frac{14}{4+\sqrt{P}}\]
+        \[\text{Babbit: } F = \frac{5}{P^{0.2}} \qquad \text{Flores: } F = \frac{3.5}{P^{0.1}}\]
         <p>con \(P\) en <strong>miles</strong> de habitantes (Harmon vale entre 1000 y 1 000 000 hab).</p>
-        \[\text{Los Ángeles: } F = \frac{3.53}{Q_{md}^{0.0914}} \qquad \text{Tchobanoglous: } F = \frac{3.70}{Q_{md}^{0.0733}}\]
+        \[\text{Los Ángeles: } F = \frac{3.53}{Q_{md}^{0.0914}}\]
+        \[\text{Tchobanoglous: } F = \frac{3.70}{Q_{md}^{0.0733}}\]
         <p>con \(Q_{md}\) en L/s (Los Ángeles entre 2.8 y 28 400 L/s; Tchobanoglous entre 4 y 5000 L/s).</p>
         <div class="ojo"><p><strong>Error típico:</strong> meter \(P\) en habitantes en Harmon. Con 1000 hab, \(P = 1\) y \(F = 3.8\); con un millón, \(P = 1000\) y \(F \approx 1.39\). Esos son justo los límites del RAS.</p></div>
       </details>
@@ -682,8 +689,10 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
     </div>
     <div class="refcol">
       <details class="ref"><summary>Fórmulas</summary>
-        \[Q_{md,i} = \frac{0.85 \times 130 \times P_i}{86\,400}, \qquad F_i = 1 + \frac{14}{4+\sqrt{P_i/1000}}\]
-        \[\text{suma} = F_1 Q_{md,1} + F_2 Q_{md,2}, \qquad \text{conjunto} = F(P_1+P_2)\,\big(Q_{md,1}+Q_{md,2}\big)\]
+        \[Q_{md,i} = \frac{0.85 \times 130 \times P_i}{86\,400}\]
+        \[F_i = 1 + \frac{14}{4+\sqrt{P_i/1000}}\]
+        \[\text{suma} = F_1 Q_{md,1} + F_2 Q_{md,2}\]
+        \[\text{conjunto} = F(P_1+P_2)\,\big(Q_{md,1}+Q_{md,2}\big)\]
         <p>Como \(F\) baja cuando crece \(P\), el pico conjunto es menor que la suma: los picos de cada rama no ocurren exactamente a la misma hora. Por eso en una confluencia se recalcula con área y población acumuladas en vez de sumar caudales de diseño. Si las dos ramas quedan con \(F\) en el tope de 3.8 (menos de unos 1000 hab en total), no hay reducción.</p>
         <p>El mínimo de 1.5 L/s es condición de cada tubo: no se arrastra aguas abajo.</p>
       </details>
@@ -762,7 +771,8 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
       <details class="ref"><summary>Fórmulas</summary>
         <p>Geometría de la sección circular, con \(\theta\) el ángulo central mojado en radianes:</p>
         \[\theta = 2\arccos\!\left(1-\frac{2y}{D}\right)\]
-        \[A = \frac{D^2}{8}(\theta-\sin\theta), \qquad P = \frac{\theta D}{2}, \qquad R = \frac{A}{P}, \qquad T = D\sin\frac{\theta}{2}\]
+        \[A = \frac{D^2}{8}(\theta-\sin\theta), \qquad P = \frac{\theta D}{2}\]
+        \[R = \frac{A}{P}, \qquad T = D\sin\frac{\theta}{2}\]
         \[Q = \frac{1}{n}A R^{2/3} S^{1/2}\]
         <p>La calculadora busca \(y/D\) por bisección hasta que Manning da el caudal de diseño. El caudal máximo ocurre cerca de \(y/D \approx 0.94\), así que si el caudal lo supera, el tubo no alcanza.</p>
         \[Q_0 = \frac{0.312}{n}\, D^{8/3}\, S^{1/2} \quad \text{(tubo lleno)}\]
@@ -882,7 +892,8 @@ footer{color:var(--muted); font-size:.93rem; padding:40px 0 0; max-width:70ch}
         <p>Cada tramo se resuelve con Manning a tubo parcialmente lleno (igual que la calculadora anterior) para obtener \(y\) y \(v\). Luego, en este orden:</p>
         \[E_1 = B_1 + y_1 + \frac{v_1^2}{2g}\]
         \[\Delta E = K\,\frac{v_2^2}{2g} \quad \text{(con la velocidad del tubo que sale)}\]
-        \[E_2 = E_1 - \Delta E, \qquad L_2 = E_2 - \frac{v_2^2}{2g}, \qquad B_2 = L_2 - y_2\]
+        \[E_2 = E_1 - \Delta E\]
+        \[L_2 = E_2 - \frac{v_2^2}{2g}, \qquad B_2 = L_2 - y_2\]
         \[\Delta z = B_1 - B_2 \le 0.75\ \text{m} \;\Rightarrow\; \text{sin cámara de caída}\]
         <p>Con los valores por defecto se reproduce el ejemplo de clase (MH1 a MH3 con NOVAFORT de 200 mm, empate en MH3): \(E_1 = 96.162\), \(\Delta E \approx 0.05\) m, batea de salida \(\approx 96.038\) y \(\Delta z \approx 0.062\) m.</p>
         <div class="ojo">
